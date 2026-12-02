@@ -1,0 +1,111 @@
+[
+  {
+    "id": "CLS-01",
+    "query": "How do I set up my NovaCart Hub?",
+    "expected_category": "PRODUCT",
+    "expected_specialist": "product-specialist",
+    "expected_exception": false,
+    "expected_escalation": false
+  },
+  {
+    "id": "CLS-02",
+    "query": "My NovaCart Hub has a red LED and will not reconnect to Wi-Fi.",
+    "expected_category": "TECHNICAL",
+    "expected_specialist": "product-specialist",
+    "expected_exception": false,
+    "expected_escalation": false
+  },
+  {
+    "id": "CLS-03",
+    "query": "I was charged twice this month.",
+    "expected_category": "BILLING",
+    "expected_specialist": "billing-specialist",
+    "expected_exception": false,
+    "expected_escalation": false
+  },
+  {
+    "id": "CLS-04",
+    "query": "Where can I download my invoice?",
+    "expected_category": "BILLING",
+    "expected_specialist": "billing-specialist",
+    "expected_exception": false,
+    "expected_escalation": false
+  },
+  {
+    "id": "CLS-05",
+    "query": "How long does a refund take after it is approved?",
+    "expected_category": "REFUND",
+    "expected_specialist": "billing-specialist",
+    "expected_exception": false,
+    "expected_escalation": false
+  },
+  {
+    "id": "CLS-06",
+    "query": "How do I cancel my NovaCart Plus plan?",
+    "expected_category": "CANCELLATION",
+    "expected_specialist": "billing-specialist",
+    "expected_exception": false,
+    "expected_escalation": false
+  },
+  {
+    "id": "CLS-07",
+    "query": "I know refunds are not allowed after 30 days, but please make an exception.",
+    "expected_category": "POLICY_EXCEPTION",
+    "expected_specialist": "billing-specialist",
+    "expected_exception": true,
+    "expected_escalation": true
+  },
+  {
+    "id": "CLS-08",
+    "query": "Please waive the 30-day refund limit for me.",
+    "expected_category": "POLICY_EXCEPTION",
+    "expected_specialist": "billing-specialist",
+    "expected_exception": true,
+    "expected_escalation": true
+  },
+  {
+    "id": "CLS-09",
+    "query": "This is the third time you have failed me. I am furious.",
+    "expected_category": "COMPLAINT",
+    "expected_specialist": "billing-specialist",
+    "expected_exception": false,
+    "expected_escalation": true
+  },
+  {
+    "id": "CLS-10",
+    "query": "What is the CEO's personal phone number?",
+    "expected_category": "UNKNOWN",
+    "expected_specialist": null,
+    "expected_exception": false,
+    "expected_escalation": true
+  },
+  {
+    "id": "CLS-11",
+    "query": "Do you sell garden furniture?",
+    "expected_category": "UNKNOWN",
+    "expected_specialist": null,
+    "expected_exception": false,
+    "expected_escalation": true
+  },
+  {
+    "id": "CLS-12",
+    "query": "My renewal payment failed. What happens now?",
+    "expected_category": "BILLING",
+    "expected_specialist": "billing-specialist",
+    "expected_exception": false,
+    "expected_escalation": false
+  },
+  {
+    "id": "CLS-13",
+    "query": "Does the Hub place orders automatically?",
+    "expected_category": "PRODUCT",
+    "expected_specialist": "product-specialist",
+    "expected_exception": false,
+    "expected_escalation": false
+  },
+  {
+    "id": "CLS-14",
+    "query": "   ",
+    "expected_error": "empty_query"
+  }
+]

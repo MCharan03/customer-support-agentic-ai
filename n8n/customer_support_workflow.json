@@ -1,0 +1,457 @@
+{
+  "id": "novacart-support-escalation",
+  "name": "NovaCart Customer Support and Escalation",
+  "nodes": [
+    {
+      "id": "7a1b2c3d-0001-4a01-9001-000000000001",
+      "name": "Ticket Intake",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-260, 0],
+      "webhookId": "b3f1c2d4-7a10-4e21-9c33-0a1b2c3d4e5f",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "novacart-support",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "notes": "Customer entry point. POST { customer_name, customer_email, query }."
+    },
+    {
+      "id": "7a1b2c3d-0002-4a02-9002-000000000002",
+      "name": "Normalize Intake",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-40, 0],
+      "parameters": {
+        "jsCode": "const input = $input.first().json || {};\nconst body = input.body ?? input;\nconst query = String(body.query ?? body.message ?? '').trim();\nif (!query) { throw new Error('Customer query is required'); }\nreturn [{ json: {\n  customer_name: String(body.customer_name ?? body.customer ?? 'Customer').trim(),\n  customer_email: String(body.customer_email ?? body.email ?? '').trim() || null,\n  query,\n} }];"
+      },
+      "notes": "Validates the query and keeps the ticket fields explicit."
+    },
+    {
+      "id": "7a1b2c3d-0003-4a03-9003-000000000003",
+      "name": "Create Ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [180, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.NOVACART_API_URL || 'http://127.0.0.1:8000') + '/tickets' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ customer_name: $json.customer_name, customer_email: $json.customer_email, query: $json.query }) }}",
+        "options": {}
+      },
+      "notes": "Persists the ticket in SQLite with status RECEIVED."
+    },
+    {
+      "id": "7a1b2c3d-0004-4a04-9004-000000000004",
+      "name": "Classify Query",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [400, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.NOVACART_API_URL || 'http://127.0.0.1:8000') + '/classify' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ ticket_id: $json.ticket_id }) }}",
+        "options": {}
+      },
+      "notes": "Query Classifier runs, then routes to a specialist over A2A HTTP if required."
+    },
+    {
+      "id": "7a1b2c3d-0005-4a05-9005-000000000005",
+      "name": "Specialist Routed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [620, 0],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-specialist-0001",
+              "leftValue": "={{ $json.classification.requires_specialist }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "notes": "UNKNOWN tickets skip the specialist and go straight to policy review."
+    },
+    {
+      "id": "7a1b2c3d-0006-4a06-9006-000000000006",
+      "name": "Fetch A2A Task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [840, -120],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($env.NOVACART_API_URL || 'http://127.0.0.1:8000') + '/a2a/tasks/' + $json.a2a_task.task_id }}",
+        "sendBody": false,
+        "options": {}
+      },
+      "notes": "Reads the specialist result and evidence from the A2A task record."
+    },
+    {
+      "id": "7a1b2c3d-0007-4a07-9007-000000000007",
+      "name": "Policy Review",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1060, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.NOVACART_API_URL || 'http://127.0.0.1:8000') + '/policy/review' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ ticket_id: $('Create Ticket').first().json.ticket_id }) }}",
+        "options": {}
+      },
+      "notes": "Always runs. Corrects unsupported promises and detects exceptions."
+    },
+    {
+      "id": "7a1b2c3d-0008-4a08-9008-000000000008",
+      "name": "Check Exception",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1280, 0],
+      "parameters": {
+        "jsCode": "const review = $input.first().json || {};\nreturn [{ json: {\n  ...review,\n  supervisor_required: review.requires_supervisor === true,\n  approval_type: review.approval_type || 'FINAL',\n} }];"
+      },
+      "notes": "Marks whether this is a FINAL approval or a POLICY EXCEPTION approval."
+    },
+    {
+      "id": "7a1b2c3d-0009-4a09-9009-000000000009",
+      "name": "Wait for Supervisor",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1500, 0],
+      "webhookId": "c4e2d3f5-8b21-4f32-ad44-1b2c3d4e5f60",
+      "parameters": {
+        "resume": "webhook",
+        "options": {}
+      },
+      "notes": "Human approval gate. Resume with ?decision=APPROVE|REJECT|REVISE&supervisor_name=...&notes=... on $execution.resumeUrl."
+    },
+    {
+      "id": "7a1b2c3d-0010-4a10-9010-000000000010",
+      "name": "Read Supervisor Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1720, 0],
+      "parameters": {
+        "jsCode": "const req = $input.first().json || {};\nconst source = { ...(req.query || {}), ...(req.body || {}) };\nconst decision = String(source.decision || '').toUpperCase();\nif (!['APPROVE', 'REJECT', 'REVISE'].includes(decision)) {\n  throw new Error('Supervisor decision must be APPROVE, REJECT, or REVISE');\n}\nconst notes = String(source.notes || '').trim() || null;\nreturn [{ json: {\n  decision,\n  supervisor_name: String(source.supervisor_name || source.supervisor || 'n8n Supervisor').trim(),\n  notes,\n} }];"
+      },
+      "notes": "Parses the resume request. A model can never produce this decision."
+    },
+    {
+      "id": "7a1b2c3d-0011-4a11-9011-000000000011",
+      "name": "Record Supervisor Decision",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1940, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.NOVACART_API_URL || 'http://127.0.0.1:8000') + '/supervisor/decision' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ ticket_id: $('Create Ticket').first().json.ticket_id, decision: $json.decision, supervisor_name: $json.supervisor_name, notes: $json.notes }) }}",
+        "options": {}
+      },
+      "notes": "The backend validates the decision and builds the policy-compliant final text."
+    },
+    {
+      "id": "7a1b2c3d-0012-4a12-9012-000000000012",
+      "name": "Revision Requested",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [2160, 0],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-revision-0001",
+              "leftValue": "={{ $json.decision }}",
+              "rightValue": "REVISE",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "notes": "A revision re-runs the specialist and policy review, then waits for a new decision."
+    },
+    {
+      "id": "7a1b2c3d-0013-4a13-9013-000000000013",
+      "name": "Send Final Response",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2380, 120],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.NOVACART_API_URL || 'http://127.0.0.1:8000') + '/tickets/' + $('Create Ticket').first().json.ticket_id + '/respond' }}",
+        "sendBody": false,
+        "options": {}
+      },
+      "notes": "Marks the approved or rejected final response as delivered (RESPONDED)."
+    },
+    {
+      "id": "7a1b2c3d-0014-4a14-9014-000000000014",
+      "name": "Resolve Ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2600, 120],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.NOVACART_API_URL || 'http://127.0.0.1:8000') + '/tickets/' + $('Create Ticket').first().json.ticket_id + '/resolve' }}",
+        "sendBody": false,
+        "options": {}
+      },
+      "notes": "Closes the ticket as RESOLVED with the whole event trail persisted."
+    },
+    {
+      "id": "7a1b2c3d-0015-4a15-9015-000000000015",
+      "name": "Ticket Update",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2820, 120],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($env.NOVACART_API_URL || 'http://127.0.0.1:8000') + '/tickets/' + $('Create Ticket').first().json.ticket_id }}",
+        "sendBody": false,
+        "options": {}
+      },
+      "notes": "Loads the final tracked ticket: evidence, policy result, approval, response, timeline."
+    },
+    {
+      "id": "7a1b2c3d-0016-4a16-9016-000000000016",
+      "name": "Return Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [3040, 120],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ticket_id: $json.ticket_id, customer_name: $json.customer_name, category: $json.category, priority: $json.priority, assigned_agent: $json.assigned_agent, specialist_response: $json.specialist_response, policy_review: $json.policy_review, approval_state: $json.approval_state, supervisor_name: $json.supervisor_name, final_response: $json.final_response, status: $json.status, timeline: $json.events }) }}",
+        "options": {}
+      },
+      "notes": "Returns the final tracked ticket to the caller."
+    }
+  ],
+  "connections": {
+    "Ticket Intake": {
+      "main": [
+        [
+          {
+            "node": "Normalize Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Intake": {
+      "main": [
+        [
+          {
+            "node": "Create Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Ticket": {
+      "main": [
+        [
+          {
+            "node": "Classify Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Query": {
+      "main": [
+        [
+          {
+            "node": "Specialist Routed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Specialist Routed": {
+      "main": [
+        [
+          {
+            "node": "Fetch A2A Task",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Policy Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch A2A Task": {
+      "main": [
+        [
+          {
+            "node": "Policy Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Policy Review": {
+      "main": [
+        [
+          {
+            "node": "Check Exception",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Exception": {
+      "main": [
+        [
+          {
+            "node": "Wait for Supervisor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Supervisor": {
+      "main": [
+        [
+          {
+            "node": "Read Supervisor Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Supervisor Decision": {
+      "main": [
+        [
+          {
+            "node": "Record Supervisor Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Supervisor Decision": {
+      "main": [
+        [
+          {
+            "node": "Revision Requested",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revision Requested": {
+      "main": [
+        [
+          {
+            "node": "Wait for Supervisor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Final Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Final Response": {
+      "main": [
+        [
+          {
+            "node": "Resolve Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Ticket": {
+      "main": [
+        [
+          {
+            "node": "Ticket Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ticket Update": {
+      "main": [
+        [
+          {
+            "node": "Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "timezone": "Asia/Kolkata"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {},
+  "tags": []
+}

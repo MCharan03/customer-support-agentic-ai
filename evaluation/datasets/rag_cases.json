@@ -1,0 +1,62 @@
+[
+  {
+    "id": "RAG-01",
+    "query": "How do I set up the NovaCart Hub?",
+    "expected_sources": ["novacart_product_manual.md", "product_faq.md"],
+    "expected_keywords": ["pairing button", "2.4 GHz"]
+  },
+  {
+    "id": "RAG-02",
+    "query": "What does a red LED on the Hub mean?",
+    "expected_sources": ["novacart_product_manual.md", "product_faq.md"],
+    "expected_keywords": ["lost Wi-Fi"]
+  },
+  {
+    "id": "RAG-03",
+    "query": "How long does a refund take?",
+    "expected_sources": ["refund_policy.md", "refund_faq.md"],
+    "expected_keywords": ["5 to 7 business days"]
+  },
+  {
+    "id": "RAG-04",
+    "query": "Can I get a refund after 30 days?",
+    "expected_sources": ["refund_policy.md", "refund_faq.md"],
+    "expected_keywords": ["30 days", "supervisor"]
+  },
+  {
+    "id": "RAG-05",
+    "query": "I was charged twice for the same invoice.",
+    "expected_sources": ["billing_policy.md", "billing_faq.md", "refund_faq.md"],
+    "expected_keywords": ["duplicate", "2 business days"]
+  },
+  {
+    "id": "RAG-06",
+    "query": "What are the NovaCart plan prices?",
+    "expected_sources": ["novacart_subscription_manual.md", "billing_policy.md", "billing_faq.md"],
+    "expected_keywords": ["899"]
+  },
+  {
+    "id": "RAG-07",
+    "query": "How do I cancel my membership?",
+    "expected_sources": ["cancellation_policy.md"],
+    "expected_keywords": ["Cancel plan"]
+  },
+  {
+    "id": "RAG-08",
+    "query": "Can a support agent approve an exception?",
+    "expected_sources": ["exception_policy.md", "support_escalation_policy.md"],
+    "expected_keywords": ["supervisor"]
+  },
+  {
+    "id": "RAG-09",
+    "query": "Where is my invoice?",
+    "expected_sources": ["billing_faq.md", "novacart_subscription_manual.md", "billing_policy.md"],
+    "expected_keywords": ["Billing history"]
+  },
+  {
+    "id": "RAG-10",
+    "query": "What happens if my renewal payment fails?",
+    "expected_sources": ["novacart_subscription_manual.md", "billing_policy.md"],
+    "expected_keywords": ["3 days"]
+  }
+]

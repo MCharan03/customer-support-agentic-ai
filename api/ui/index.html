@@ -1,0 +1,1656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light" />
+<title>NovaCart · Agentic Support Console</title>
+<style>
+  /* ============================================================
+     NovaCart console — pistachio glass
+     Palette: pistachio · forest · cream · sand.  No purple.
+     ============================================================ */
+  :root {
+    --pista-50: #f5f9ea;
+    --pista-100: #e9f3d5;
+    --pista-200: #d6e9b2;
+    --pista-300: #bfdc8b;
+    --pista-400: #a6cd64;
+    --pista-500: #8bb94b;
+    --pista-600: #6f9a38;
+    --pista-700: #52752a;
+    --pista-800: #3c571f;
+
+    --ink: #15261b;
+    --ink-soft: #354b3c;
+    --muted: #6b8072;
+    --forest: #1c3023;
+    --forest-deep: #101e17;
+    --cream: #f7faf0;
+    --sand: #e8d7b1;
+    --sand-soft: #fbf4e4;
+    --clay: #ab4f3b;
+    --clay-soft: #fdf1ed;
+    --ochre: #966c22;
+    --ochre-soft: #fbf3e1;
+
+    --line: rgba(22, 44, 30, .10);
+    --line-strong: rgba(22, 44, 30, .16);
+    --glass: rgba(255, 255, 255, .66);
+    --glass-strong: rgba(255, 255, 255, .82);
+
+    --r-xl: 26px;
+    --r-lg: 20px;
+    --r-md: 14px;
+    --r-sm: 10px;
+
+    --ease: cubic-bezier(.22, 1, .36, 1);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+
+    --inset-hi: inset 0 1px 0 rgba(255, 255, 255, .92);
+    --shadow-1: 0 1px 2px rgba(16, 30, 23, .05), 0 14px 30px -20px rgba(16, 30, 23, .38);
+    --shadow-2: 0 2px 4px rgba(16, 30, 23, .05), 0 34px 60px -30px rgba(16, 30, 23, .48);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "cv11" 1, "ss01" 1, "kern" 1;
+    background:
+      radial-gradient(1100px 620px at 6% -12%, #eaf5d1 0%, rgba(234, 245, 209, 0) 62%),
+      radial-gradient(880px 560px at 102% -6%, #faeed4 0%, rgba(250, 238, 212, 0) 58%),
+      radial-gradient(900px 720px at 46% 118%, #dcecbe 0%, rgba(220, 236, 190, 0) 62%),
+      linear-gradient(168deg, #f8fbf1 0%, #f2f7e7 42%, #ebf3dc 100%);
+    background-attachment: fixed;
+  }
+
+  h1, h2, h3 { margin: 0; letter-spacing: -.015em; }
+  a { color: var(--pista-700); text-decoration-color: rgba(82, 117, 42, .35); }
+  a:hover { color: var(--pista-800); }
+
+  ::selection { background: rgba(166, 205, 100, .38); color: var(--forest-deep); }
+
+  /* ---------- ambient scene ---------- */
+  .scene {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .scene .grid-lines {
+    position: absolute;
+    inset: -12%;
+    background-image: radial-gradient(rgba(38, 68, 40, .18) 1px, transparent 1px);
+    background-size: 26px 26px;
+    -webkit-mask-image: radial-gradient(circle at 50% 18%, rgba(0, 0, 0, .6), transparent 68%);
+    mask-image: radial-gradient(circle at 50% 18%, rgba(0, 0, 0, .6), transparent 68%);
+    opacity: .55;
+  }
+  .scene .grain {
+    position: absolute;
+    inset: 0;
+    opacity: .05;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.55'/></svg>");
+  }
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(72px);
+    will-change: transform;
+    transition: transform 1.2s var(--ease);
+  }
+  .blob::before {
+    content: "";
+    position: absolute;
+    inset: -18%;
+    border-radius: 50%;
+    animation: drift 26s ease-in-out infinite alternate;
+  }
+  .b1 { width: 640px; height: 640px; top: -220px; left: -140px; }
+  .b1::before { background: radial-gradient(circle at 34% 30%, rgba(191, 220, 139, .92), rgba(191, 220, 139, 0) 66%); }
+  .b2 { width: 540px; height: 540px; top: -120px; right: -120px; }
+  .b2::before { background: radial-gradient(circle at 62% 40%, rgba(238, 220, 176, .9), rgba(238, 220, 176, 0) 64%); animation-delay: -8s; }
+  .b3 { width: 720px; height: 720px; bottom: -380px; left: 32%; }
+  .b3::before { background: radial-gradient(circle at 50% 50%, rgba(166, 205, 100, .55), rgba(166, 205, 100, 0) 68%); animation-delay: -14s; }
+
+  @keyframes drift {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(28px, -22px, 0) scale(1.06); }
+    100% { transform: translate3d(-22px, 18px, 0) scale(.97); }
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: linear-gradient(180deg, rgba(250, 253, 245, .88), rgba(246, 250, 238, .72));
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    backdrop-filter: blur(22px) saturate(165%);
+    border-bottom: 1px solid rgba(255, 255, 255, .7);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .9), 0 18px 40px -34px rgba(16, 30, 23, .8);
+  }
+  .topbar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    max-width: 1420px;
+    margin: 0 auto;
+    padding: 13px 24px;
+  }
+  .brand { display: flex; align-items: center; gap: 13px; min-width: 0; perspective: 460px; }
+  .logo {
+    width: 40px; height: 40px; flex: 0 0 40px;
+    display: grid; place-items: center;
+    border-radius: 13px;
+    font-weight: 800;
+    font-size: 19px;
+    letter-spacing: -.03em;
+    color: #1b2e17;
+    background:
+      radial-gradient(125% 125% at 30% 16%, #fbffe9 0%, #d8efaf 26%, #b2d97a 55%, #7ea945 82%, #5a7f2e 100%);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, .95),
+      inset 0 -7px 14px rgba(48, 74, 24, .38),
+      0 10px 22px -12px rgba(64, 96, 34, .9),
+      0 2px 3px rgba(16, 30, 23, .12);
+    transform: rotateX(9deg) rotateY(-11deg) translateZ(0);
+    transition: transform .7s var(--spring), box-shadow .5s var(--ease);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, .55);
+  }
+  .brand:hover .logo {
+    transform: rotateX(0deg) rotateY(0deg) scale(1.04);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, .95),
+      inset 0 -5px 12px rgba(48, 74, 24, .3),
+      0 16px 28px -14px rgba(64, 96, 34, .95),
+      0 2px 3px rgba(16, 30, 23, .12);
+  }
+  .brand h1 { font-size: 15.5px; font-weight: 640; letter-spacing: -.02em; }
+  .brand p { margin: 2px 0 0; font-size: 11.5px; color: var(--muted); letter-spacing: .01em; }
+  .top-right { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: flex-end; }
+  .top-right .link {
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    text-decoration: none;
+    padding: 5px 2px;
+    border-bottom: 1px solid transparent;
+    transition: color .25s var(--ease), border-color .25s var(--ease);
+  }
+  .top-right .link:hover { color: var(--pista-800); border-bottom-color: rgba(82, 117, 42, .4); }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 13px 6px 11px;
+    border-radius: 999px;
+    font-size: 11.8px;
+    font-weight: 600;
+    letter-spacing: .005em;
+    color: var(--ink-soft);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, .55));
+    border: 1px solid rgba(255, 255, 255, .85);
+    box-shadow: var(--inset-hi), 0 8px 18px -14px rgba(16, 30, 23, .6);
+    white-space: nowrap;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .pill::before {
+    content: "";
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #94a89a;
+    box-shadow: 0 0 0 3px rgba(148, 168, 154, .18);
+    transition: background .4s, box-shadow .4s;
+  }
+  .pill.ok::before { background: #6f9a38; box-shadow: 0 0 0 3px rgba(111, 154, 56, .2); animation: breathe 3.4s ease-in-out infinite; }
+  .pill.warn::before { background: #c79a3f; box-shadow: 0 0 0 3px rgba(199, 154, 63, .2); }
+  .pill.bad::before { background: #b4553f; box-shadow: 0 0 0 3px rgba(180, 85, 63, .18); }
+
+  @keyframes breathe {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(111, 154, 56, .18); }
+    50% { box-shadow: 0 0 0 5px rgba(111, 154, 56, .08); }
+  }
+
+  /* ---------- layout ---------- */
+  .layout {
+    display: grid;
+    grid-template-columns: 352px minmax(0, 1fr);
+    gap: 22px;
+    width: 100%;
+    max-width: 1420px;
+    margin: 0 auto;
+    padding: 26px 24px 72px;
+    align-items: start;
+  }
+  .sidebar { display: flex; flex-direction: column; gap: 18px; position: sticky; top: 88px; }
+  .workspace { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+  /* ---------- glass card ---------- */
+  .card {
+    position: relative;
+    padding: 20px;
+    border-radius: var(--r-lg);
+    background:
+      linear-gradient(158deg, rgba(255, 255, 255, .84) 0%, rgba(255, 255, 255, .6) 48%, rgba(245, 249, 234, .66) 100%);
+    border: 1px solid rgba(255, 255, 255, .78);
+    box-shadow: var(--inset-hi), var(--shadow-1);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    backdrop-filter: blur(22px) saturate(150%);
+    transition: box-shadow .5s var(--ease), border-color .4s var(--ease), transform .5s var(--ease);
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 18px; right: 18px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .98), transparent);
+    pointer-events: none;
+  }
+  .card > h2 {
+    font-size: 10.5px;
+    font-weight: 720;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card > h2::before {
+    content: "";
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, var(--pista-300), var(--pista-600));
+    box-shadow: 0 1px 2px rgba(82, 117, 42, .5);
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .card-head h2 { margin: 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+
+  /* ---------- form ---------- */
+  form { display: flex; flex-direction: column; gap: 13px; margin-top: 14px; }
+  label {
+    display: flex; flex-direction: column; gap: 6px;
+    font-size: 11.5px; font-weight: 620;
+    letter-spacing: .015em;
+    color: var(--ink-soft);
+  }
+  input, textarea {
+    font: inherit;
+    font-size: 13.5px;
+    color: var(--ink);
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 11px;
+    border: 1px solid rgba(30, 56, 34, .13);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .5));
+    box-shadow: inset 0 1px 2px rgba(16, 30, 23, .05);
+    transition: border-color .3s var(--ease), box-shadow .3s var(--ease), background .3s var(--ease);
+  }
+  textarea { resize: vertical; min-height: 96px; line-height: 1.55; }
+  input::placeholder, textarea::placeholder { color: #94a696; }
+  input:hover, textarea:hover { border-color: rgba(30, 56, 34, .2); }
+  input:focus, textarea:focus {
+    outline: none;
+    background: #fff;
+    border-color: rgba(139, 185, 75, .75);
+    box-shadow: 0 0 0 4px rgba(166, 205, 100, .24), inset 0 1px 2px rgba(16, 30, 23, .04);
+  }
+  .hint { margin: 12px 0 0; font-size: 11.3px; color: var(--muted); line-height: 1.55; }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    position: relative;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 640;
+    letter-spacing: -.005em;
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    isolation: isolate;
+    transition: transform .35s var(--ease), box-shadow .35s var(--ease), background .3s var(--ease), color .3s var(--ease), opacity .3s;
+  }
+  .btn:active:not(:disabled) { transform: translateY(1px) scale(.99); }
+  .btn:focus-visible { outline: 2px solid rgba(111, 154, 56, .55); outline-offset: 2px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none !important; }
+  .btn.primary {
+    color: #1e3318;
+    background: linear-gradient(180deg, #dcf2b6 0%, #b9dd80 58%, #a8d16b 100%);
+    border-color: rgba(255, 255, 255, .7);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .95),
+      inset 0 -2px 4px rgba(88, 128, 46, .22),
+      0 12px 24px -14px rgba(94, 140, 50, .95);
+  }
+  .btn.primary:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+    background: linear-gradient(180deg, #e7f7c8 0%, #c5e58f 58%, #b4d97c 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .98),
+      inset 0 -2px 4px rgba(88, 128, 46, .2),
+      0 20px 32px -16px rgba(94, 140, 50, 1);
+  }
+  .btn.ghost {
+    color: var(--ink-soft);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .62));
+    border-color: rgba(255, 255, 255, .85);
+    box-shadow: var(--inset-hi), 0 8px 18px -16px rgba(16, 30, 23, .7);
+  }
+  .btn.ghost:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+    color: var(--pista-800);
+    background: linear-gradient(180deg, #fff, rgba(244, 249, 232, .9));
+    box-shadow: inset 0 1px 0 #fff, 0 14px 26px -18px rgba(16, 30, 23, .7);
+  }
+  .btn.ok {
+    color: #f4fbe9;
+    background: linear-gradient(180deg, #3f6238 0%, #2a4526 62%, #22391f 100%);
+    border-color: rgba(255, 255, 255, .18);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 14px 26px -16px rgba(24, 46, 26, .95);
+  }
+  .btn.ok:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+    background: linear-gradient(180deg, #4a7040 0%, #31502c 62%, #27421f 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 20px 32px -18px rgba(24, 46, 26, 1);
+  }
+  .btn.bad {
+    color: var(--clay);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(253, 241, 237, .8));
+    border-color: rgba(171, 79, 59, .22);
+    box-shadow: var(--inset-hi), 0 8px 18px -16px rgba(120, 50, 34, .8);
+  }
+  .btn.bad:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+    background: linear-gradient(180deg, #fff, #fbe8e2);
+    border-color: rgba(171, 79, 59, .38);
+  }
+  .btn.small { padding: 6px 11px; font-size: 11.5px; border-radius: 9px; font-weight: 600; }
+
+  /* ---------- chips ---------- */
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip {
+    font: inherit;
+    font-size: 11.3px;
+    font-weight: 560;
+    line-height: 1.3;
+    text-align: left;
+    padding: 6px 11px;
+    cursor: pointer;
+    color: var(--pista-800);
+    background: linear-gradient(180deg, rgba(251, 255, 240, .92), rgba(233, 243, 213, .78));
+    border: 1px solid rgba(255, 255, 255, .8);
+    border-radius: 999px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 6px 14px -12px rgba(60, 87, 31, .9);
+    transition: transform .3s var(--ease), box-shadow .3s var(--ease), background .3s var(--ease);
+  }
+  .chip:hover {
+    transform: translateY(-1.5px);
+    background: linear-gradient(180deg, #fff, #e3f0cb);
+    box-shadow: inset 0 1px 0 #fff, 0 12px 20px -14px rgba(60, 87, 31, 1);
+  }
+  .chip:active { transform: translateY(0) scale(.985); }
+
+  /* ---------- recent tickets ---------- */
+  .recent {
+    display: flex; flex-direction: column; gap: 8px;
+    max-height: 384px; overflow: auto;
+    margin: 0 -5px; padding: 2px 5px 4px;
+    scrollbar-width: thin;
+  }
+  .recent-item {
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    display: flex; flex-direction: column; gap: 3px;
+    width: 100%;
+    padding: 10px 12px;
+    color: var(--ink);
+    background: linear-gradient(160deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .5));
+    border: 1px solid rgba(255, 255, 255, .8);
+    border-radius: 12px;
+    box-shadow: var(--inset-hi), 0 8px 18px -18px rgba(16, 30, 23, .9);
+    transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .3s var(--ease), background .3s var(--ease);
+  }
+  .recent-item:hover {
+    transform: translateY(-2px);
+    background: linear-gradient(160deg, #fff, rgba(247, 251, 237, .92));
+    box-shadow: inset 0 1px 0 #fff, 0 16px 26px -20px rgba(16, 30, 23, .95);
+  }
+  .recent-item.active {
+    border-color: rgba(166, 205, 100, .75);
+    background: linear-gradient(160deg, #fdfff6, rgba(236, 246, 216, .92));
+    box-shadow:
+      inset 0 1px 0 #fff,
+      0 0 0 3px rgba(166, 205, 100, .22),
+      0 16px 28px -22px rgba(60, 87, 31, .95);
+  }
+  .ri-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+  .ri-top strong { font-weight: 660; letter-spacing: -.01em; }
+  .ri-query { font-size: 11.8px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ri-sub { font-size: 10.8px; color: var(--muted); }
+  .mini {
+    font-size: 9px; font-weight: 750; letter-spacing: .07em;
+    padding: 2.5px 7px; border-radius: 999px; white-space: nowrap;
+    background: rgba(30, 56, 34, .07); color: var(--ink-soft);
+    border: 1px solid rgba(255, 255, 255, .7);
+  }
+  .mini.ok { background: rgba(233, 243, 213, .95); color: var(--pista-700); }
+  .mini.warn { background: var(--ochre-soft); color: var(--ochre); }
+  .mini.bad { background: var(--clay-soft); color: var(--clay); }
+  .mini.info { background: rgba(241, 246, 232, .95); color: var(--pista-800); }
+
+  /* ---------- status / errors ---------- */
+  .status-bar {
+    position: relative;
+    overflow: hidden;
+    display: flex; align-items: center; gap: 11px;
+    padding: 12px 16px;
+    border-radius: var(--r-md);
+    font-size: 12.8px;
+    font-weight: 560;
+    color: var(--pista-800);
+    background: linear-gradient(120deg, rgba(247, 252, 234, .92), rgba(233, 243, 213, .8));
+    border: 1px solid rgba(255, 255, 255, .85);
+    box-shadow: var(--inset-hi), 0 14px 30px -24px rgba(60, 87, 31, .9);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    animation: rise .45s var(--ease) both;
+  }
+  .status-bar::after {
+    content: "";
+    position: absolute; left: 0; bottom: 0;
+    width: 42%; height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(139, 185, 75, .9), transparent);
+    animation: sweep 1.7s var(--ease) infinite;
+  }
+  .status-bar.notice {
+    color: var(--pista-800);
+    background: linear-gradient(120deg, rgba(240, 250, 220, .95), rgba(224, 241, 197, .85));
+    border-color: rgba(191, 220, 139, .8);
+  }
+  .status-bar.notice::after { display: none; }
+  @keyframes sweep {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(300%); }
+  }
+  .spinner {
+    width: 14px; height: 14px; flex: 0 0 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(111, 154, 56, .22);
+    border-top-color: var(--pista-600);
+    animation: spin .75s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-box {
+    padding: 13px 16px;
+    border-radius: var(--r-md);
+    font-size: 12.8px;
+    color: #792f1f;
+    background: linear-gradient(140deg, rgba(255, 248, 245, .95), rgba(253, 241, 237, .9));
+    border: 1px solid rgba(171, 79, 59, .25);
+    box-shadow: var(--inset-hi), 0 16px 32px -26px rgba(120, 50, 34, .9);
+    animation: rise .4s var(--ease) both;
+  }
+  .error-box strong { font-weight: 660; }
+  .error-box pre {
+    margin: 9px 0 0;
+    padding: 10px 12px;
+    max-height: 180px;
+    overflow: auto;
+    font-size: 11.3px;
+    color: #792f1f;
+    background: rgba(255, 255, 255, .8);
+    border: 1px solid rgba(171, 79, 59, .18);
+    border-radius: 9px;
+  }
+
+  /* ---------- empty state ---------- */
+  .empty {
+    display: grid;
+    place-items: center;
+    gap: 4px;
+    text-align: center;
+    padding: 56px 28px 52px;
+    border-radius: var(--r-xl);
+    border: 1px solid rgba(255, 255, 255, .8);
+    background:
+      radial-gradient(120% 100% at 50% 0%, rgba(255, 255, 255, .8), rgba(247, 251, 237, .5) 70%),
+      linear-gradient(160deg, rgba(255, 255, 255, .6), rgba(236, 246, 216, .45));
+    box-shadow: var(--inset-hi), var(--shadow-1);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: blur(24px) saturate(150%);
+    animation: rise .7s var(--ease) both;
+  }
+  .empty h2 { font-size: 20px; font-weight: 600; letter-spacing: -.025em; color: var(--forest); }
+  .empty p { max-width: 470px; margin: 6px auto 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+  .orb-wrap { position: relative; display: grid; place-items: center; width: 132px; height: 118px; margin-bottom: 14px; }
+  .orb-wrap .ring {
+    position: absolute;
+    width: 124px; height: 40px;
+    border-radius: 50%;
+    border: 1px solid rgba(82, 117, 42, .22);
+    transform: rotateX(72deg);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .5) inset;
+    animation: ringPulse 6s ease-in-out infinite;
+  }
+  .orb {
+    width: 84px; height: 84px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 32% 24%, #ffffff 0%, #eaf7cd 20%, #c6e493 48%, #93bf58 74%, #5d8130 100%);
+    box-shadow:
+      inset -9px -12px 26px rgba(48, 74, 24, .42),
+      inset 8px 9px 20px rgba(255, 255, 255, .65),
+      0 26px 42px -20px rgba(64, 96, 34, .85);
+    animation: bob 7s ease-in-out infinite;
+    position: relative;
+  }
+  .orb::after {
+    content: "";
+    position: absolute;
+    top: 15%; left: 22%;
+    width: 26%; height: 18%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 70%);
+    filter: blur(1px);
+    transform: rotate(-18deg);
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-9px) scale(1.012); }
+  }
+  @keyframes ringPulse {
+    0%, 100% { opacity: .5; transform: rotateX(72deg) scale(.96); }
+    50% { opacity: .95; transform: rotateX(72deg) scale(1.04); }
+  }
+  .empty-steps {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    margin-top: 22px;
+  }
+  .empty-steps span {
+    font-size: 10.8px;
+    font-weight: 620;
+    letter-spacing: .02em;
+    color: var(--ink-soft);
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .6));
+    border: 1px solid rgba(255, 255, 255, .85);
+    box-shadow: var(--inset-hi), 0 10px 20px -18px rgba(16, 30, 23, .9);
+  }
+
+  /* ---------- ticket view ---------- */
+  #ticket-view { display: flex; flex-direction: column; gap: 16px; }
+  #ticket-view > * { animation: rise .5s var(--ease) both; }
+  #ticket-view > *:nth-child(2) { animation-delay: .05s; }
+  #ticket-view > *:nth-child(3) { animation-delay: .1s; }
+  body.busy #ticket-view .grid > .card { animation: none; }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.996); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .ticket-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 20px;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 160% at 100% 0%, rgba(233, 243, 213, .65), rgba(255, 255, 255, 0) 60%),
+      linear-gradient(158deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .58) 60%, rgba(247, 251, 237, .7));
+  }
+  .ticket-id {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.03em;
+    color: var(--forest);
+  }
+  .ticket-meta { font-size: 11.6px; color: var(--muted); margin-top: 3px; }
+  .query {
+    margin: 12px 0 0;
+    padding: 11px 14px;
+    max-width: 780px;
+    color: #20342a;
+    font-size: 13.2px;
+    white-space: pre-wrap;
+    border-radius: 0 12px 12px 0;
+    border-left: 2px solid var(--pista-400);
+    background: linear-gradient(100deg, rgba(245, 250, 234, .92), rgba(251, 253, 247, .6));
+  }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 750;
+    letter-spacing: .08em;
+    background: rgba(30, 56, 34, .07);
+    color: var(--ink-soft);
+    border: 1px solid rgba(255, 255, 255, .8);
+    box-shadow: var(--inset-hi);
+  }
+  .status-pill::before {
+    content: "";
+    width: 6px; height: 6px; border-radius: 50%;
+    background: currentColor;
+    opacity: .65;
+  }
+  .status-pill.ok { background: rgba(233, 243, 213, .95); color: var(--pista-700); }
+  .status-pill.warn { background: var(--ochre-soft); color: var(--ochre); }
+  .status-pill.bad { background: var(--clay-soft); color: var(--clay); }
+  .status-pill.info { background: rgba(242, 247, 233, .95); color: var(--pista-800); }
+  .ticket-head a.small { color: var(--muted); text-decoration: none; font-size: 11px; }
+  .ticket-head a.small:hover { color: var(--pista-700); }
+
+  /* ---------- stepper ---------- */
+  .stepper {
+    display: flex;
+    list-style: none;
+    gap: 4px;
+    margin: 0;
+    padding: 13px 16px;
+    border-radius: var(--r-lg);
+    background: linear-gradient(158deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .55));
+    border: 1px solid rgba(255, 255, 255, .8);
+    box-shadow: var(--inset-hi), var(--shadow-1);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+    overflow: auto;
+  }
+  .stepper li {
+    display: flex; align-items: center; gap: 8px;
+    flex: 1; min-width: 112px;
+    font-size: 11.2px;
+    font-weight: 620;
+    letter-spacing: .005em;
+    color: #93a497;
+  }
+  .stepper li:not(:last-child)::after {
+    content: "";
+    flex: 1; height: 1px;
+    margin-left: 5px;
+    background: linear-gradient(90deg, rgba(30, 56, 34, .12), rgba(30, 56, 34, .05));
+  }
+  .stepper .dot {
+    width: 22px; height: 22px; flex: 0 0 22px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 9.5px;
+    font-weight: 750;
+    color: #94a598;
+    background: linear-gradient(180deg, #ffffff, #eef3e6);
+    border: 1px solid rgba(30, 56, 34, .09);
+    box-shadow: inset 0 1px 0 #fff, 0 2px 4px rgba(16, 30, 23, .05);
+    transition: transform .45s var(--spring), box-shadow .4s var(--ease), color .3s, background .3s;
+  }
+  .stepper li.done { color: var(--pista-700); }
+  .stepper li.done .dot {
+    color: #22381c;
+    background: linear-gradient(180deg, #e2f4c2, #b3d97d 70%, #9cc961);
+    border-color: rgba(255, 255, 255, .8);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -2px 4px rgba(88, 128, 46, .25), 0 6px 12px -8px rgba(88, 128, 46, .9);
+    transform: scale(1.04);
+  }
+  .stepper li.done::after { background: linear-gradient(90deg, rgba(166, 205, 100, .75), rgba(166, 205, 100, .2)); }
+  .stepper li.current { color: var(--pista-800); }
+  .stepper li.current .dot {
+    color: #f2fbe4;
+    background: linear-gradient(180deg, #47683d, #2b4527 70%, #22391f);
+    border-color: rgba(255, 255, 255, .22);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 0 0 4px rgba(166, 205, 100, .22), 0 10px 18px -10px rgba(30, 52, 26, .9);
+    animation: dotPulse 2.4s ease-in-out infinite;
+  }
+  @keyframes dotPulse {
+    0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 0 0 3px rgba(166, 205, 100, .18), 0 10px 18px -10px rgba(30, 52, 26, .9); }
+    50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 0 0 6px rgba(166, 205, 100, .1), 0 10px 18px -10px rgba(30, 52, 26, .9); }
+  }
+
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .grid .wide { grid-column: 1 / -1; }
+  .grid > .card { animation: rise .5s var(--ease) both; }
+  .grid > .card:nth-child(2) { animation-delay: .04s; }
+  .grid > .card:nth-child(3) { animation-delay: .08s; }
+  .grid > .card:nth-child(4) { animation-delay: .12s; }
+  .grid > .card:nth-child(5) { animation-delay: .16s; }
+  .grid > .card:nth-child(6) { animation-delay: .2s; }
+  .grid > .card:nth-child(7) { animation-delay: .24s; }
+
+  /* ---------- facts ---------- */
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 18px; margin: 16px 0 0; }
+  .facts div { min-width: 0; }
+  .facts dt {
+    font-size: 9.8px;
+    font-weight: 720;
+    letter-spacing: .11em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .facts dd { margin: 3px 0 0; font-size: 13px; font-weight: 620; letter-spacing: -.005em; word-break: break-word; color: var(--forest); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 500; letter-spacing: -.01em; }
+
+  .prose { white-space: pre-wrap; margin: 14px 0 0; font-size: 13.2px; line-height: 1.68; color: #24382c; }
+  .blockquote {
+    margin: 14px 0 0;
+    padding: 13px 16px;
+    border-radius: 0 14px 14px 0;
+    border-left: 2px solid var(--pista-300);
+    background: linear-gradient(100deg, rgba(247, 251, 237, .95), rgba(252, 254, 249, .65));
+  }
+  .blockquote .label {
+    font-size: 9.8px; font-weight: 720;
+    letter-spacing: .11em; text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; }
+  .tag {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10.6px;
+    font-weight: 620;
+    letter-spacing: .01em;
+    padding: 3.5px 10px;
+    border-radius: 999px;
+    color: var(--ink-soft);
+    background: rgba(30, 56, 34, .055);
+    border: 1px solid rgba(255, 255, 255, .75);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8);
+  }
+  .tag.ok { color: var(--pista-700); background: rgba(233, 243, 213, .9); border-color: rgba(255, 255, 255, .8); }
+  .tag.warn { color: var(--ochre); background: var(--ochre-soft); border-color: rgba(232, 215, 177, .9); }
+  .tag.bad { color: var(--clay); background: var(--clay-soft); border-color: rgba(232, 193, 182, .9); }
+
+  .violations { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .violations li {
+    padding: 9px 12px;
+    font-size: 12.3px;
+    color: #792f1f;
+    border-radius: 11px;
+    border: 1px solid rgba(171, 79, 59, .18);
+    background: linear-gradient(140deg, rgba(255, 249, 246, .95), rgba(253, 241, 237, .8));
+  }
+  .violations strong {
+    display: block;
+    font-size: 9.6px;
+    font-weight: 740;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--clay);
+    margin-bottom: 2px;
+  }
+
+  .evidence { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .evidence li {
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .75);
+    background: linear-gradient(150deg, rgba(255, 255, 255, .85), rgba(248, 252, 240, .55));
+    box-shadow: var(--inset-hi), 0 8px 18px -20px rgba(16, 30, 23, .9);
+    transition: transform .35s var(--ease), box-shadow .35s var(--ease);
+  }
+  .evidence li:hover {
+    transform: translateY(-1.5px);
+    box-shadow: var(--inset-hi), 0 14px 24px -20px rgba(16, 30, 23, .9);
+  }
+  .ev-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11.2px; color: var(--ink-soft); }
+  .ev-head strong { font-weight: 660; color: var(--forest); }
+  .ev-head .section { color: var(--muted); }
+  .ev-head .score {
+    margin-left: auto;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .01em;
+    color: var(--pista-700);
+    background: rgba(233, 243, 213, .95);
+    padding: 1.5px 8px;
+    border-radius: 999px;
+  }
+  .evidence p {
+    margin: 6px 0 0;
+    font-size: 11.8px;
+    line-height: 1.6;
+    color: var(--ink-soft);
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* ---------- supervisor gate ---------- */
+  .supervisor-form { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-top: 16px; }
+  .supervisor-form .full { grid-column: 1 / -1; }
+  .decision-row { display: flex; gap: 9px; flex-wrap: wrap; grid-column: 1 / -1; }
+  .gate-note {
+    display: flex; gap: 10px; align-items: flex-start;
+    margin-top: 14px;
+    padding: 12px 14px;
+    font-size: 12.2px;
+    line-height: 1.6;
+    color: #7a5518;
+    border-radius: 13px;
+    border: 1px solid rgba(232, 215, 177, .85);
+    background: linear-gradient(120deg, rgba(253, 247, 233, .95), rgba(251, 243, 225, .8));
+    box-shadow: var(--inset-hi);
+  }
+  .gate-note strong { white-space: nowrap; font-weight: 700; color: #6d4b12; }
+
+  /* ---------- timeline ---------- */
+  .timeline { list-style: none; margin: 16px 0 0; padding: 0 0 0 4px; }
+  .timeline li { position: relative; padding: 0 0 16px 22px; border-left: 1px solid rgba(30, 56, 34, .1); }
+  .timeline li:last-child { padding-bottom: 0; border-left-color: transparent; }
+  .timeline li::before {
+    content: "";
+    position: absolute; left: -4.5px; top: 5px;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #dbe6d1;
+    border: 1.5px solid rgba(255, 255, 255, .95);
+    box-shadow: 0 1px 2px rgba(16, 30, 23, .12);
+  }
+  .timeline li:first-child::before {
+    background: linear-gradient(180deg, var(--pista-300), var(--pista-600));
+    box-shadow: 0 0 0 4px rgba(166, 205, 100, .16), 0 1px 2px rgba(82, 117, 42, .3);
+  }
+  .tl-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .tl-status { font-size: 10.4px; font-weight: 760; letter-spacing: .09em; text-transform: uppercase; color: var(--pista-700); }
+  .tl-time { font-size: 10.6px; color: var(--muted); }
+  .timeline p { margin: 3px 0 0; font-size: 12.3px; color: var(--ink-soft); line-height: 1.6; }
+
+  /* ---------- final response ---------- */
+  .final-box {
+    margin-top: 14px;
+    padding: 15px 17px;
+    border-radius: 14px;
+    border: 1px solid rgba(191, 220, 139, .8);
+    background:
+      radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 60%),
+      linear-gradient(140deg, rgba(244, 251, 231, .95), rgba(230, 243, 208, .85));
+    box-shadow: var(--inset-hi), 0 18px 34px -26px rgba(60, 87, 31, .9);
+  }
+  .final-box p { margin: 0; white-space: pre-wrap; font-size: 13.2px; line-height: 1.68; color: #243c1f; }
+  .actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+  .inline-error { color: var(--clay); font-size: 11.8px; margin: 10px 0 0; }
+
+  footer {
+    text-align: center;
+    font-size: 10.8px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: rgba(53, 75, 60, .45);
+    padding: 0 24px 30px;
+  }
+
+  /* ---------- scrollbars ---------- */
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(30, 56, 34, .16);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(30, 56, 34, .28); background-clip: padding-box; }
+
+  body.busy { cursor: progress; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 1040px) {
+    .layout { grid-template-columns: 1fr; padding: 18px 16px 56px; }
+    .sidebar { position: static; }
+  }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+    .supervisor-form { grid-template-columns: 1fr; }
+    .brand p { display: none; }
+    .ticket-head { flex-direction: column; }
+    .topbar-inner { padding: 11px 16px; }
+    .top-right .link { display: none; }
+    .empty { padding: 40px 20px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true">
+  <div class="grid-lines"></div>
+  <span class="blob b1"></span>
+  <span class="blob b2"></span>
+  <span class="blob b3"></span>
+  <div class="grain"></div>
+</div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo">N</div>
+      <div>
+        <h1>NovaCart Agentic Support</h1>
+        <p>Classifier → A2A specialist → RAG evidence → policy review → supervisor gate</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <span id="health-pill" class="pill">Checking services…</span>
+      <a class="link" href="/docs" target="_blank" rel="noreferrer">API docs ↗</a>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="sidebar">
+    <section class="card">
+      <h2>New ticket</h2>
+      <form id="ticket-form" novalidate>
+        <label>Customer name
+          <input id="customer-name" maxlength="200" placeholder="Rahul Sharma" autocomplete="off" required />
+        </label>
+        <label>Email <span class="muted" style="font-weight:500">(optional)</span>
+          <input id="customer-email" type="email" placeholder="rahul@example.com" autocomplete="off" />
+        </label>
+        <label>Customer query
+          <textarea id="query" rows="5" maxlength="8000" placeholder="Describe the issue, including any policy exception request…" required></textarea>
+        </label>
+        <div class="chips">
+          <button type="button" class="chip" data-query="I was charged twice this month and I want a refund.">Duplicate charge</button>
+          <button type="button" class="chip" data-query="I know refunds are not allowed after 30 days, but please make an exception for my duplicate charge.">Exception request</button>
+          <button type="button" class="chip" data-query="How do I reset my NovaCart Hub to factory settings?">Product setup</button>
+          <button type="button" class="chip" data-query="What is the CEO's personal phone number?">Out of scope</button>
+        </div>
+        <button id="submit-btn" class="btn primary" type="submit">Process ticket</button>
+      </form>
+      <p class="hint">Runs intake, classification, the real HTTP A2A call, and policy review. Then the console pauses for your supervisor decision — nothing is sent to the customer before that.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Recent tickets</h2>
+        <button id="refresh-btn" class="btn ghost small" type="button">Refresh</button>
+      </div>
+      <div id="recent" class="recent"><p class="muted small">No tickets yet.</p></div>
+    </section>
+  </aside>
+
+  <section class="workspace">
+    <div id="status-bar" class="status-bar" role="status" aria-live="polite" hidden></div>
+    <div id="error-box" class="error-box" role="alert" hidden></div>
+
+    <div id="empty" class="empty">
+      <div class="orb-wrap">
+        <span class="ring"></span>
+        <div class="orb"></div>
+      </div>
+      <h2>No ticket selected</h2>
+      <p>Create a ticket to watch the agents work. When policy review finishes, this console becomes the supervisor approval gate.</p>
+      <div class="empty-steps">
+        <span>Intake</span>
+        <span>Classify</span>
+        <span>A2A specialist</span>
+        <span>Policy review</span>
+        <span>Supervisor</span>
+        <span>Deliver</span>
+      </div>
+    </div>
+
+    <div id="ticket-view" hidden></div>
+  </section>
+</main>
+
+<footer>Local demo · NovaCart is a fictional company · Ollama + ChromaDB + FastAPI + A2A</footer>
+
+<script>
+(() => {
+  "use strict";
+
+  const state = { ticket: null, busy: false, activeId: null };
+  const el = (id) => document.getElementById(id);
+  const SUPERVISOR_KEY = "novacart.supervisor";
+
+  const STATUS_TONE = {
+    RECEIVED: "info", CLASSIFIED: "info", ASSIGNED: "info",
+    SPECIALIST_PROCESSING: "info", POLICY_REVIEW: "info",
+    SUPERVISOR_REVIEW: "warn", ESCALATED: "warn",
+    APPROVED: "ok", RESPONDED: "ok", RESOLVED: "ok",
+    REJECTED: "bad",
+  };
+
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[ch]));
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return "";
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return String(iso);
+    return date.toLocaleString([], {
+      month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit",
+    });
+  }
+
+  function pct(value) {
+    return typeof value === "number" ? Math.round(value * 100) + "%" : "—";
+  }
+
+  async function api(method, path, body) {
+    const res = await fetch(path, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+    });
+    const text = await res.text();
+    let data = null;
+    if (text) {
+      try { data = JSON.parse(text); } catch { data = { detail: text }; }
+    }
+    if (!res.ok) {
+      const message = (data && (data.detail || data.error)) || ("HTTP " + res.status);
+      const err = new Error(message);
+      err.payload = data;
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  /* ------------------------------------------------------------ chrome */
+
+  function setStatus(text) {
+    const bar = el("status-bar");
+    if (!text) {
+      bar.hidden = true;
+      bar.className = "status-bar";
+      bar.innerHTML = "";
+      return;
+    }
+    bar.hidden = false;
+    bar.className = "status-bar";
+    bar.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>' + esc(text) + "</span>";
+  }
+
+  let noticeTimer = null;
+  function showNotice(text) {
+    const bar = el("status-bar");
+    clearTimeout(noticeTimer);
+    bar.hidden = false;
+    bar.className = "status-bar notice";
+    bar.textContent = text;
+    noticeTimer = setTimeout(() => setStatus(""), 7000);
+  }
+
+  function showError(message, payload) {
+    const box = el("error-box");
+    box.hidden = false;
+    let extra = "";
+    if (payload && (payload.error || payload.detail) && payload.detail !== message) {
+      extra = "<pre>" + esc(JSON.stringify(payload, null, 2)) + "</pre>";
+    }
+    box.innerHTML = "<strong>" + esc(message) + "</strong>" + extra;
+  }
+
+  function clearError() {
+    const box = el("error-box");
+    box.hidden = true;
+    box.innerHTML = "";
+  }
+
+  function setBusy(flag) {
+    state.busy = flag;
+    document.body.classList.toggle("busy", flag);
+    el("submit-btn").disabled = flag;
+    document.querySelectorAll("[data-decision], [data-deliver], [data-run]").forEach((btn) => {
+      btn.disabled = flag;
+    });
+  }
+
+  /* ------------------------------------------------------------ health */
+
+  async function loadHealth() {
+    const pill = el("health-pill");
+    try {
+      const health = await api("GET", "/health");
+      pill.className = "pill " + (health.ready ? "ok" : "warn");
+      pill.textContent = health.ready
+        ? "Ready · " + health.ollama_model + " · " + health.knowledge_chunks + " chunks"
+        : "Degraded · " + health.ollama + " · " + health.chroma;
+      pill.title = health.detail || "";
+    } catch (err) {
+      pill.className = "pill bad";
+      pill.textContent = "API unreachable";
+      pill.title = err.message;
+    }
+  }
+
+  /* ------------------------------------------------------------ tickets list */
+
+  async function loadRecent() {
+    const box = el("recent");
+    try {
+      const data = await api("GET", "/tickets?limit=20");
+      if (!data.tickets.length) {
+        box.innerHTML = '<p class="muted small">No tickets yet.</p>';
+        return;
+      }
+      box.innerHTML = data.tickets.map((ticket) => {
+        const tone = STATUS_TONE[ticket.status] || "info";
+        const active = state.ticket && state.ticket.ticket_id === ticket.ticket_id ? " active" : "";
+        const query = ticket.query.length > 92 ? ticket.query.slice(0, 92) + "…" : ticket.query;
+        const sub = esc(ticket.customer_name) + (ticket.category ? " · " + esc(ticket.category) : "");
+        return (
+          '<button type="button" class="recent-item' + active + '" data-ticket="' + esc(ticket.ticket_id) + '">' +
+            '<span class="ri-top"><strong>' + esc(ticket.ticket_id) + '</strong>' +
+            '<span class="mini ' + tone + '">' + esc(ticket.status) + "</span></span>" +
+            '<span class="ri-query">' + esc(query) + "</span>" +
+            '<span class="ri-sub">' + sub + "</span>" +
+          "</button>"
+        );
+      }).join("");
+      box.querySelectorAll("[data-ticket]").forEach((btn) => {
+        btn.addEventListener("click", () => openTicket(btn.dataset.ticket));
+      });
+    } catch (err) {
+      box.innerHTML = '<p class="muted small">Could not load tickets: ' + esc(err.message) + "</p>";
+    }
+  }
+
+  async function openTicket(ticketId) {
+    if (state.busy) return;
+    clearError();
+    setStatus("Loading " + ticketId + "…");
+    try {
+      state.ticket = await api("GET", "/tickets/" + encodeURIComponent(ticketId));
+      state.activeId = ticketId;
+      renderTicket();
+      setStatus("");
+    } catch (err) {
+      setStatus("");
+      showError(err.message, err.payload);
+    }
+  }
+
+  /* ------------------------------------------------------------ pipeline */
+
+  async function processTicket(event) {
+    event.preventDefault();
+    if (state.busy) return;
+    const name = el("customer-name").value.trim();
+    const query = el("query").value.trim();
+    const email = el("customer-email").value.trim();
+    if (!name || !query) {
+      showError("Enter a customer name and a query before processing.");
+      return;
+    }
+    clearError();
+    setBusy(true);
+    state.activeId = null;
+    try {
+      setStatus("Creating the ticket…");
+      state.ticket = await api("POST", "/tickets", {
+        customer_name: name,
+        query,
+        customer_email: email || null,
+      });
+      state.activeId = state.ticket.ticket_id;
+      renderTicket();
+
+      setStatus("Classifying the query and routing to a specialist over HTTP A2A… (about 10–25 s)");
+      await api("POST", "/classify", { ticket_id: state.activeId });
+      state.ticket = await api("GET", "/tickets/" + state.activeId);
+      renderTicket();
+
+      setStatus("Reviewing the specialist draft against NovaCart policy…");
+      await api("POST", "/policy/review", { ticket_id: state.activeId });
+      state.ticket = await api("GET", "/tickets/" + state.activeId);
+      renderTicket();
+
+      el("ticket-form").reset();
+      setStatus("");
+      showNotice("Policy review finished. The draft is waiting for your supervisor decision.");
+      await Promise.all([loadRecent(), loadHealth()]);
+    } catch (err) {
+      setStatus("");
+      if (state.activeId) {
+        try {
+          state.ticket = await api("GET", "/tickets/" + state.activeId);
+          renderTicket();
+        } catch (_) { /* keep the current view */ }
+      }
+      showError(err.message, err.payload);
+      await loadRecent();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runStep(kind, ticketId) {
+    if (state.busy) return;
+    clearError();
+    setBusy(true);
+    try {
+      if (kind === "classify") {
+        setStatus("Classifying and routing to the specialist over HTTP A2A…");
+        await api("POST", "/classify", { ticket_id: ticketId });
+      } else {
+        setStatus("Running policy review…");
+        await api("POST", "/policy/review", { ticket_id: ticketId });
+      }
+      state.ticket = await api("GET", "/tickets/" + ticketId);
+      renderTicket();
+      setStatus("");
+    } catch (err) {
+      setStatus("");
+      showError(err.message, err.payload);
+    } finally {
+      setBusy(false);
+      await loadRecent();
+    }
+  }
+
+  async function decide(decision) {
+    if (state.busy || !state.ticket) return;
+    const ticketId = state.ticket.ticket_id;
+    const nameInput = el("sup-name");
+    const notesInput = el("sup-notes");
+    const name = nameInput ? nameInput.value.trim() : "";
+    const notes = notesInput ? notesInput.value.trim() : "";
+    if (name.length < 2) {
+      showError("Supervisor name is required (at least 2 characters).");
+      if (nameInput) nameInput.focus();
+      return;
+    }
+    if (decision === "REVISE" && !notes) {
+      showError("REVISE needs notes: explain what the specialist must change.");
+      if (notesInput) notesInput.focus();
+      return;
+    }
+    clearError();
+    setBusy(true);
+    setStatus(
+      decision === "REVISE"
+        ? "Sending the draft back to the specialist over A2A and re-running policy review…"
+        : "Recording the supervisor decision…"
+    );
+    try {
+      const result = await api("POST", "/supervisor/decision", {
+        ticket_id: ticketId,
+        decision,
+        supervisor_name: name,
+        notes: notes || null,
+      });
+      localStorage.setItem(SUPERVISOR_KEY, name);
+      state.ticket = await api("GET", "/tickets/" + ticketId);
+      renderTicket();
+      setStatus("");
+      showNotice(result.message);
+      await loadRecent();
+    } catch (err) {
+      setStatus("");
+      showError(err.message, err.payload);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deliver() {
+    if (state.busy || !state.ticket) return;
+    const ticketId = state.ticket.ticket_id;
+    clearError();
+    setBusy(true);
+    try {
+      setStatus("Delivering the approved response to the customer…");
+      await api("POST", "/tickets/" + ticketId + "/respond");
+      setStatus("Closing the ticket…");
+      await api("POST", "/tickets/" + ticketId + "/resolve");
+      state.ticket = await api("GET", "/tickets/" + ticketId);
+      renderTicket();
+      setStatus("");
+      showNotice("Response delivered and ticket resolved.");
+      await loadRecent();
+    } catch (err) {
+      setStatus("");
+      showError(err.message, err.payload);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /* ------------------------------------------------------------ rendering */
+
+  const STEP_DEFS = [
+    ["received", "Received"],
+    ["classified", "Classified"],
+    ["specialist", "A2A specialist"],
+    ["policy", "Policy review"],
+    ["supervisor", "Supervisor"],
+    ["delivered", "Delivered"],
+  ];
+
+  function stepStates(ticket) {
+    const decided = ["APPROVED", "REJECTED", "RESPONDED", "RESOLVED"];
+    return {
+      received: true,
+      classified: Boolean(ticket.category || ticket.intent),
+      specialist: Boolean(ticket.specialist_response || ticket.requires_escalation),
+      policy: Boolean(ticket.policy_review),
+      supervisor: decided.includes(ticket.approval_state) || decided.includes(ticket.status),
+      delivered: ["RESPONDED", "RESOLVED"].includes(ticket.status),
+    };
+  }
+
+  function renderTicket() {
+    const ticket = state.ticket;
+    el("empty").hidden = Boolean(ticket);
+    const view = el("ticket-view");
+    view.hidden = !ticket;
+    if (!ticket) return;
+
+    view.innerHTML = ticketHead(ticket) + stepper(ticket) + body(ticket);
+    bindActions(ticket);
+  }
+
+  function ticketHead(ticket) {
+    const tone = STATUS_TONE[ticket.status] || "info";
+    const metaBits = [
+      esc(ticket.customer_name),
+      ticket.customer_email ? esc(ticket.customer_email) : null,
+      "created " + esc(fmtTime(ticket.created_at)),
+    ].filter(Boolean);
+    return (
+      '<section class="card ticket-head">' +
+        "<div>" +
+          '<div class="ticket-id">' + esc(ticket.ticket_id) + "</div>" +
+          '<div class="ticket-meta">' + metaBits.join(" · ") + "</div>" +
+          '<p class="query">' + esc(ticket.query) + "</p>" +
+        "</div>" +
+        '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">' +
+          '<span class="status-pill ' + tone + '">' + esc(ticket.status) + "</span>" +
+          '<a class="small" href="/tickets/' + encodeURIComponent(ticket.ticket_id) + '" target="_blank" rel="noreferrer">raw record</a>' +
+        "</div>" +
+      "</section>"
+    );
+  }
+
+  function stepper(ticket) {
+    const states = stepStates(ticket);
+    const items = STEP_DEFS.map(([key, label], index) => {
+      const done = Boolean(states[key]);
+      const previousDone = STEP_DEFS.slice(0, index).every(([k]) => states[k]);
+      const current = !done && previousDone;
+      return (
+        '<li class="' + (done ? "done" : current ? "current" : "") + '">' +
+          '<span class="dot">' + (done ? "✓" : index + 1) + "</span>" +
+          "<span>" + label + "</span>" +
+        "</li>"
+      );
+    }).join("");
+    return '<ol class="stepper">' + items + "</ol>";
+  }
+
+  function body(ticket) {
+    const resume = resumeAction(ticket);
+    return (
+      '<div class="grid">' +
+        '<section class="card">' + classificationCard(ticket) + "</section>" +
+        '<section class="card">' + specialistCard(ticket) + "</section>" +
+        (resume ? '<section class="card wide">' + resume + "</section>" : "") +
+        '<section class="card wide">' + policyCard(ticket) + "</section>" +
+        '<section class="card wide">' + supervisorCard(ticket) + "</section>" +
+        finalCard(ticket) +
+        '<section class="card wide">' + timelineCard(ticket) + "</section>" +
+      "</div>"
+    );
+  }
+
+  function classificationCard(ticket) {
+    if (!ticket.category) {
+      return "<h2>Query classification</h2><p class=\"muted small\" style=\"margin-top:10px\">Not classified yet.</p>";
+    }
+    const facts = [
+      ["Category", ticket.category],
+      ["Intent", ticket.intent || "—"],
+      ["Priority", ticket.priority || "—"],
+      ["Confidence", pct(ticket.confidence)],
+      ["Specialist", ticket.assigned_agent || "—"],
+      ["A2A task", ticket.a2a_task_id || "—"],
+    ];
+    return (
+      "<h2>Query classification</h2>" +
+      '<dl class="facts">' +
+        facts.map(([label, value]) =>
+          "<div><dt>" + esc(label) + "</dt><dd" + (label === "A2A task" ? ' class="mono"' : "") + ">" + esc(value) + "</dd></div>"
+        ).join("") +
+      "</dl>" +
+      '<div class="tag-row">' +
+        '<span class="tag ' + (ticket.exception_requested ? "warn" : "") + '">' +
+          (ticket.exception_requested ? "Exception requested" : "No exception requested") + "</span>" +
+        '<span class="tag ' + (ticket.requires_escalation ? "warn" : "ok") + '">' +
+          (ticket.requires_escalation ? "Escalation required" : "No escalation") + "</span>" +
+        '<span class="tag ' + (ticket.requires_specialist ? "" : "warn") + '">' +
+          (ticket.requires_specialist ? "Specialist routed" : "No specialist route") + "</span>" +
+      "</div>"
+    );
+  }
+
+  function specialistCard(ticket) {
+    const response = ticket.specialist_response;
+    if (!response) {
+      return (
+        "<h2>Specialist response</h2>" +
+        '<p class="muted small" style="margin-top:10px">' +
+          (ticket.requires_escalation
+            ? "Escalated to a human; no specialist draft was produced."
+            : "No specialist response yet.") +
+        "</p>"
+      );
+    }
+    const evidence = (response.evidence || []).map((item) => (
+      '<li><div class="ev-head"><strong>' + esc(item.source) + "</strong>" +
+        '<span class="section">§' + esc(item.section) + "</span>" +
+        (typeof item.score === "number" ? '<span class="score">' + item.score.toFixed(3) + "</span>" : "") +
+      "</div><p>" + esc(item.text) + "</p></li>"
+    )).join("");
+    return (
+      "<h2>Specialist response</h2>" +
+      '<div class="tag-row">' +
+        '<span class="tag">confidence ' + pct(response.confidence) + "</span>" +
+        (response.requires_escalation ? '<span class="tag warn">wants escalation</span>' : "") +
+        (response.insufficient_evidence ? '<span class="tag warn">insufficient evidence</span>' : "") +
+        '<span class="tag">' + (response.evidence || []).length + " evidence chunks</span>" +
+      "</div>" +
+      '<p class="prose">' + esc(response.answer) + "</p>" +
+      (evidence ? '<ul class="evidence">' + evidence + "</ul>" : "")
+    );
+  }
+
+  function policyCard(ticket) {
+    const review = ticket.policy_review;
+    if (!review) {
+      return "<h2>Policy review</h2><p class=\"muted small\" style=\"margin-top:10px\">Not reviewed yet.</p>";
+    }
+    const violations = (review.violations || []).map((item) => (
+      "<li><strong>" + esc(item.type) + "</strong>" + esc(item.description) + "</li>"
+    )).join("");
+    return (
+      "<h2>Policy review</h2>" +
+      '<div class="tag-row">' +
+        '<span class="tag ' + (review.compliant ? "ok" : "bad") + '">' +
+          (review.compliant ? "Compliant as drafted" : "Violations found") + "</span>" +
+        '<span class="tag ' + (ticket.exception_requested ? "warn" : "") + '">' +
+          (ticket.exception_requested ? "EXCEPTION approval" : "FINAL approval") + "</span>" +
+      "</div>" +
+      (violations ? '<ul class="violations">' + violations + "</ul>" : "") +
+      (ticket.draft_response
+        ? '<div class="blockquote" style="margin-top:13px"><div class="label">Draft awaiting approval</div><p class="prose" style="margin:0">' + esc(ticket.draft_response) + "</p></div>"
+        : "")
+    );
+  }
+
+  function supervisorCard(ticket) {
+    const pending = ticket.approval_state === "PENDING" && ticket.status === "SUPERVISOR_REVIEW";
+    if (pending) {
+      const saved = localStorage.getItem(SUPERVISOR_KEY) || "";
+      return (
+        "<h2>Supervisor gate</h2>" +
+        '<div class="gate-note"><strong>Human decision required.</strong>' +
+          "<span>No agent can approve this. Approving sends the draft to the customer; rejecting produces a policy-safe notice; revising returns it to the specialist (max 2 revisions).</span></div>" +
+        '<div class="supervisor-form">' +
+          "<label>Supervisor name<input id=\"sup-name\" maxlength=\"200\" placeholder=\"Asha Rao\" value=\"" + esc(saved) + "\" /></label>" +
+          "<label>Notes (required for REVISE)<input id=\"sup-notes\" maxlength=\"2000\" placeholder=\"Reason or condition…\" /></label>" +
+          '<div class="decision-row">' +
+            '<button type="button" class="btn ok" data-decision="APPROVE">Approve</button>' +
+            '<button type="button" class="btn ghost" data-decision="REVISE">Request revision</button>' +
+            '<button type="button" class="btn bad" data-decision="REJECT">Reject</button>' +
+          "</div>" +
+        "</div>" +
+        '<p id="decision-error" class="inline-error" hidden></p>'
+      );
+    }
+    if (ticket.supervisor_name) {
+      return (
+        "<h2>Supervisor gate</h2>" +
+        '<dl class="facts">' +
+          "<div><dt>Decision</dt><dd>" + esc(ticket.approval_state) + "</dd></div>" +
+          "<div><dt>Supervisor</dt><dd>" + esc(ticket.supervisor_name) + "</dd></div>" +
+          "<div style=\"grid-column:1/-1\"><dt>Notes</dt><dd style=\"font-weight:500\">" +
+            esc(ticket.supervisor_notes || "—") + "</dd></div>" +
+        "</dl>"
+      );
+    }
+    return "<h2>Supervisor gate</h2><p class=\"muted small\" style=\"margin-top:10px\">Opens after policy review produces a draft.</p>";
+  }
+
+  function finalCard(ticket) {
+    if (!ticket.final_response) return "";
+    const deliverable = ["APPROVED", "REJECTED"].includes(ticket.status);
+    const resolved = ["RESPONDED", "RESOLVED"].includes(ticket.status);
+    return (
+      '<section class="card wide">' +
+        "<h2>Final customer response</h2>" +
+        '<div class="final-box"><p>' + esc(ticket.final_response) + "</p></div>" +
+        '<div class="actions">' +
+          (deliverable
+            ? '<button type="button" class="btn primary" data-deliver="1">Deliver &amp; resolve</button>'
+            : resolved
+              ? '<span class="tag ok">Delivered · ' + esc(ticket.status) + "</span>"
+              : "") +
+        "</div>" +
+      "</section>"
+    );
+  }
+
+  function timelineCard(ticket) {
+    const events = ticket.events || [];
+    const items = events.map((event) => (
+      "<li><div class=\"tl-top\"><span class=\"tl-status\">" + esc(event.status) + "</span>" +
+        '<span class="tl-time">' + esc(fmtTime(event.created_at)) + "</span></div>" +
+        "<p>" + esc(event.message) + "</p></li>"
+    )).join("");
+    return (
+      "<h2>Ticket timeline</h2>" +
+      (items ? '<ul class="timeline">' + items + "</ul>" : '<p class="muted small" style="margin-top:10px">No events yet.</p>')
+    );
+  }
+
+  function resumeAction(ticket) {
+    if (ticket.status === "RECEIVED") {
+      return (
+        "<h2>Continue this ticket</h2>" +
+        '<p class="muted small" style="margin-top:8px">This ticket was created but never classified.</p>' +
+        '<div class="actions"><button type="button" class="btn primary" data-run="classify">Run classifier &amp; A2A specialist</button></div>'
+      );
+    }
+    if (
+      ["SPECIALIST_PROCESSING", "ESCALATED"].includes(ticket.status) &&
+      ticket.approval_state !== "PENDING" &&
+      !ticket.policy_review
+    ) {
+      return (
+        "<h2>Continue this ticket</h2>" +
+        '<p class="muted small" style="margin-top:8px">Classification is done; the next step is the policy review and supervisor gate.</p>' +
+        '<div class="actions"><button type="button" class="btn primary" data-run="policy">Run policy review</button></div>'
+      );
+    }
+    return "";
+  }
+
+  function bindActions(ticket) {
+    document.querySelectorAll("[data-decision]").forEach((btn) => {
+      btn.addEventListener("click", () => decide(btn.dataset.decision));
+    });
+    const deliverBtn = document.querySelector("[data-deliver]");
+    if (deliverBtn) deliverBtn.addEventListener("click", deliver);
+    const runBtn = document.querySelector("[data-run]");
+    if (runBtn) runBtn.addEventListener("click", () => runStep(runBtn.dataset.run, ticket.ticket_id));
+  }
+
+  /* ------------------------------------------------------------ wiring */
+
+  el("ticket-form").addEventListener("submit", processTicket);
+  el("refresh-btn").addEventListener("click", () => {
+    loadRecent();
+    loadHealth();
+  });
+  document.querySelectorAll(".chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      el("query").value = chip.dataset.query;
+      el("customer-name").focus();
+    });
+  });
+
+  /* ---------- ambient parallax (skipped for reduced motion) ---------- */
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const blobs = Array.from(document.querySelectorAll(".blob"));
+    let targetX = 0, targetY = 0, curX = 0, curY = 0, frame = 0;
+
+    const tick = () => {
+      curX += (targetX - curX) * 0.07;
+      curY += (targetY - curY) * 0.07;
+      blobs.forEach((blob, index) => {
+        const depth = (index + 1) * 13;
+        blob.style.transform =
+          "translate3d(" + (-curX * depth).toFixed(2) + "px, " + (-curY * depth).toFixed(2) + "px, 0)";
+      });
+      if (Math.abs(targetX - curX) + Math.abs(targetY - curY) > 0.0015) {
+        frame = requestAnimationFrame(tick);
+      } else {
+        frame = 0;
+      }
+    };
+
+    window.addEventListener("pointermove", (event) => {
+      targetX = event.clientX / window.innerWidth - 0.5;
+      targetY = event.clientY / window.innerHeight - 0.5;
+      if (!frame) frame = requestAnimationFrame(tick);
+    }, { passive: true });
+  }
+
+  loadHealth();
+  loadRecent();
+  setInterval(loadHealth, 20000);
+})();
+</script>
+</body>
+</html>
