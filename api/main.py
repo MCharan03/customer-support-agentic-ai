@@ -7,10 +7,11 @@ mounted here, so specialist tasks travel over real HTTP on this port.
 
 from __future__ import annotations
 
+import hmac
 from pathlib import Path
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Header, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 from a2a.server import register_builtin_agents
@@ -64,6 +65,22 @@ app = FastAPI(
 app.include_router(a2a_router)
 
 _UI_FILE = Path(__file__).resolve().parent / "ui" / "index.html"
+
+
+def require_supervisor_token(
+    x_supervisor_token: str | None = Header(default=None),
+) -> None:
+    """Optional access code for supervisor actions.
+
+    An empty ``SUPERVISOR_TOKEN`` keeps the local demo open. When it is set,
+    every supervisor endpoint requires the matching ``X-Supervisor-Token``
+    header, so approval is not available to anyone who can reach the port.
+    """
+    expected = get_settings().supervisor_token
+    if expected and not hmac.compare_digest(x_supervisor_token or "", expected):
+        raise ServiceError(
+            "Supervisor access code is missing or invalid.", 401, "supervisor_unauthorized"
+        )
 
 
 @app.get("/", include_in_schema=False)
@@ -158,6 +175,7 @@ def health() -> HealthResponse:
         detail=None
         if ready
         else "Not ready. Check Ollama, run the knowledge ingest, and check the database.",
+        supervisor_auth="token" if get_settings().supervisor_token else "open",
     )
 
 
@@ -191,6 +209,7 @@ def policy_review(payload: PolicyReviewRequest) -> PolicyReviewResponse:
     "/supervisor/decision",
     response_model=SupervisorDecisionResponse,
     tags=["supervisor"],
+    dependencies=[Depends(require_supervisor_token)],
 )
 def supervisor_decision(
     payload: SupervisorDecisionRequest,
@@ -202,17 +221,28 @@ def supervisor_decision(
     "/approvals/pending",
     response_model=PendingApprovalsResponse,
     tags=["supervisor"],
+    dependencies=[Depends(require_supervisor_token)],
 )
 def pending_approvals() -> PendingApprovalsResponse:
     return approval_service.pending()
 
 
-@app.post("/tickets/{ticket_id}/respond", response_model=Ticket, tags=["tickets"])
+@app.post(
+    "/tickets/{ticket_id}/respond",
+    response_model=Ticket,
+    tags=["tickets"],
+    dependencies=[Depends(require_supervisor_token)],
+)
 def respond(ticket_id: str) -> Ticket:
     return ticket_service.mark_responded(ticket_id)
 
 
-@app.post("/tickets/{ticket_id}/resolve", response_model=Ticket, tags=["tickets"])
+@app.post(
+    "/tickets/{ticket_id}/resolve",
+    response_model=Ticket,
+    tags=["tickets"],
+    dependencies=[Depends(require_supervisor_token)],
+)
 def resolve(ticket_id: str) -> Ticket:
     return ticket_service.resolve(ticket_id)
 

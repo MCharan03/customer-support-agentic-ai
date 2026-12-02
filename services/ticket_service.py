@@ -7,6 +7,8 @@ persisted with an event trail.
 
 from __future__ import annotations
 
+from typing import Literal
+
 from a2a.client import A2AClient
 from a2a.protocol import A2ATaskRequest, A2ATaskResponse
 from agents.classifier.agent import classifier
@@ -228,7 +230,9 @@ class TicketService:
             exception_requested=ticket.exception_requested,
         )
         draft = (review.corrected_response or specialist.answer).strip()
-        approval_type = "EXCEPTION" if ticket.exception_requested else "FINAL"
+        approval_type: Literal["FINAL", "EXCEPTION"] = (
+            "EXCEPTION" if ticket.exception_requested else "FINAL"
+        )
         self.db.update_ticket(
             ticket_id,
             policy_review=review.model_dump(mode="json"),

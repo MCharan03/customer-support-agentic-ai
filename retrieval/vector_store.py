@@ -99,7 +99,7 @@ def _rows(result: dict[str, Any]) -> list[dict[str, Any]]:
     metadatas = (result.get("metadatas") or [[]])[0]
     distances = (result.get("distances") or [[]])[0]
     rows = []
-    for document, metadata, distance in zip(documents, metadatas, distances):
+    for document, metadata, distance in zip(documents, metadatas, distances, strict=False):
         metadata = metadata or {}
         score = None
         if distance is not None:

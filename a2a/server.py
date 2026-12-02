@@ -10,8 +10,8 @@ In both cases agents reach each other only through POST /a2a/tasks.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
 from fastapi import APIRouter, FastAPI, HTTPException
 

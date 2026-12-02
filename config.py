@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     knowledge_dir: str = "./knowledge"
     api_host: str = "127.0.0.1"
     api_port: int = 8000
+    supervisor_token: str = ""
     a2a_base_url: str = "http://127.0.0.1:8000"
     a2a_timeout_seconds: float = 180
     n8n_base_url: str = ""

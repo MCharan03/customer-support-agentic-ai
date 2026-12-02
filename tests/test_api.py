@@ -35,7 +35,8 @@ def test_support_console_is_served(live_api: str) -> None:
     response = _get(live_api, "/")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
-    assert "NovaCart Agentic Support Console" in response.text
+    assert "NovaCart" in response.text
+    assert 'id="ticket-view"' in response.text
     assert "data-decision" in response.text
 
     alias = _get(live_api, "/ui")

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +52,11 @@ CREATE TABLE IF NOT EXISTS events (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS schema_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS a2a_tasks (
     task_id TEXT PRIMARY KEY,
     sender TEXT NOT NULL,
@@ -66,6 +71,11 @@ CREATE TABLE IF NOT EXISTS a2a_tasks (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+
+CREATE INDEX IF NOT EXISTS idx_events_ticket ON events(ticket_id, id);
+CREATE INDEX IF NOT EXISTS idx_tickets_created ON tickets(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_tickets_approval ON tickets(approval_state);
+CREATE INDEX IF NOT EXISTS idx_tasks_ticket ON a2a_tasks(ticket_id);
 """
 
 JSON_FIELDS = {"specialist_response", "policy_review"}
@@ -96,7 +106,7 @@ TICKET_FIELDS = {
 
 
 def utcnow() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
 class Database:
@@ -116,6 +126,9 @@ class Database:
             connection.executescript(SCHEMA)
             connection.execute(
                 "INSERT OR IGNORE INTO counters(name, value) VALUES ('ticket', 1000)"
+            )
+            connection.execute(
+                "INSERT OR IGNORE INTO schema_meta(key, value) VALUES ('schema_version', '2')"
             )
 
     def next_ticket_id(self) -> str:

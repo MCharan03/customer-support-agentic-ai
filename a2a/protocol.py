@@ -6,7 +6,7 @@ messages and POSTs it to /a2a/tasks, where the receiving agent is resolved.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -19,7 +19,7 @@ PROTOCOL_NAME = "novacart-a2a-http-json/1.0"
 
 
 def utcnow() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
 def new_task_id() -> str:

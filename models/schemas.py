@@ -300,6 +300,7 @@ class HealthResponse(BaseModel):
     knowledge_chunks: int
     n8n: str
     detail: str | None = None
+    supervisor_auth: str = "open"
 
 
 class IngestResponse(BaseModel):

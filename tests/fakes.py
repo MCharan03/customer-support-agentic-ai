@@ -7,8 +7,9 @@ without pretending the model answered.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any, Iterator
+from typing import Any
 
 from a2a.server import get_registration, register_agent
 from models.schemas import Evidence, SpecialistResult

@@ -1,8 +1,18 @@
 # NovaCart Customer Support and Escalation System
 
+[![CI](https://github.com/MCharan03/customer-support-agentic-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/MCharan03/customer-support-agentic-ai/actions/workflows/ci.yml)
+
 A locally runnable, multi-agent customer-support system for the fictional company **NovaCart**. It answers product and billing questions from NovaCart manuals, FAQs, and policies, routes work between independent agents over HTTP/JSON **A2A**, reviews every answer against company policy, corrects unsupported promises, pauses for **supervisor approval** in n8n, and keeps a complete ticket lifecycle in SQLite.
 
 No paid APIs are used. The LLM is a local Ollama model; embeddings run locally through ChromaDB.
+
+## Screenshots
+
+| Console | A ticket under review |
+|---|---|
+| ![Console](docs/screenshots/console-idle.jpg) | ![Ticket review](docs/screenshots/ticket-review.jpg) |
+
+![Supervisor gate](docs/screenshots/supervisor-gate.jpg)
 
 ---
 
@@ -80,6 +90,7 @@ customer-support-agentic-ai/
 │   ├── product_specialist/   # Product Specialist agent + prompt
 │   ├── billing_specialist/   # Billing Specialist agent + prompt
 │   ├── policy_reviewer/      # Policy Reviewer agent, prompt, guardrail
+│   ├── prompt_guard.py       # untrusted-text delimiters for every prompt
 │   ├── routing.py            # category → specialist/task mapping
 │   └── specialist_base.py    # shared retrieve → LLM → evidence flow
 ├── a2a/
@@ -109,9 +120,13 @@ customer-support-agentic-ai/
 ├── api/ui/index.html         # interactive browser console
 ├── n8n/customer_support_workflow.json
 ├── tests/                    # pytest suite
+├── docs/screenshots/         # console screenshots used by this README
+├── .github/workflows/ci.yml  # lint, type check, offline tests
 ├── main.py                   # serve / demo / ingest CLI
 ├── config.py                 # .env settings
+├── pyproject.toml            # ruff + mypy configuration
 ├── requirements.txt
+├── requirements-dev.txt      # ruff + mypy
 ├── .env.example
 └── README.md
 ```
@@ -306,6 +321,7 @@ A policy-review failure (for example the model is unreachable) is an error; it n
 - `REJECT` produces a policy-safe rejection notice. It never hides the rejection.
 - `REVISE` requires supervisor notes, sends the ticket back to the assigned specialist over A2A with those notes, reruns policy review, and returns to a new supervisor pause (maximum two revisions).
 - No code path lets the LLM create an approval. The only writer of `approval_state=APPROVED` is a successful human decision endpoint call.
+- If `SUPERVISOR_TOKEN` is set, `POST /supervisor/decision`, `GET /approvals/pending`, `POST /tickets/{id}/respond` and `POST /tickets/{id}/resolve` require the matching `X-Supervisor-Token` header and otherwise answer `401 supervisor_unauthorized`. Empty keeps the local demo open, and `/health` reports which mode is active (`supervisor_auth: "open" | "token"`). The console asks for the code in the supervisor gate and stores it in this browser only.
 
 n8n implements the pause with its **Wait** node in *On Webhook Call* mode. The resume URL is `$execution.resumeUrl`.
 
@@ -417,6 +433,7 @@ Copy `.env.example` to `.env`. Nothing is hard-coded.
 | `DATABASE_URL` | `sqlite:///./data/tickets.db` | SQLite file |
 | `KNOWLEDGE_DIR` | `./knowledge` | Documents to ingest |
 | `API_HOST` / `API_PORT` | `127.0.0.1` / `8000` | FastAPI bind |
+| `SUPERVISOR_TOKEN` | _(empty)_ | Optional access code for supervisor actions (`X-Supervisor-Token`) |
 | `A2A_BASE_URL` | `http://127.0.0.1:8000` | Where agents send A2A tasks |
 | `A2A_TIMEOUT_SECONDS` | `180` | A2A HTTP timeout |
 | `N8N_BASE_URL` | `http://127.0.0.1:5678` | Reported by `/health` |
@@ -468,7 +485,7 @@ It starts Ollama if it is not already serving, builds the knowledge base the fir
 
 `python main.py serve` starts the same service without opening the browser (`--open` to open it, `--reload` while editing code, `--host`/`--port` to change the bind).
 
-`/health` reports Ollama, model availability, SQLite, Chroma chunk count, n8n reachability, and a `ready` flag.
+`/health` reports Ollama, model availability, SQLite, Chroma chunk count, n8n reachability, the supervisor auth mode (`open` or `token`), and a `ready` flag.
 
 ---
 
@@ -528,9 +545,12 @@ Run `python main.py` and the browser opens at `http://127.0.0.1:8000/` (or go th
 2. Review the classification, the specialist answer with its cited evidence, and the policy violations plus corrected draft.
 3. In **Supervisor gate**, enter your name and notes, then **Approve**, **Request revision**, or **Reject**. Nothing is delivered before that human decision.
 4. Press **Deliver & resolve** to call `POST /tickets/{id}/respond` and `POST /tickets/{id}/resolve`.
-5. **Recent tickets** lists stored tickets; open one to continue an unfinished workflow or inspect its timeline. The header shows live Ollama/Chroma readiness.
+5. **Pending approvals** lists every ticket waiting for a human decision, so a supervisor does not have to hunt through recent tickets. It refreshes with the readiness pill.
+6. **Recent tickets** lists stored tickets; open one to continue an unfinished workflow or inspect its timeline. The header shows live Ollama/Chroma readiness.
 
 The console is one static file (`api/ui/index.html`) served by FastAPI. It calls the same public endpoints as the CLI and n8n, so it is a client of the system rather than a shortcut into it.
+
+Tickets are linkable: `http://127.0.0.1:8000/#TKT-1005` opens that ticket directly, and `http://127.0.0.1:8000/#TKT-1005/gate` jumps straight to its supervisor gate — handy when several people share one demo machine.
 
 ### Optional: command-line run
 
@@ -579,7 +599,16 @@ pytest -m "not integration"   # offline, deterministic
 pytest -m integration    # real Ollama classifier checks
 ```
 
-**Result: 50 passed** (47 offline + 3 real-Ollama integration tests).
+**Result: 59 passed** (56 offline + 3 real-Ollama integration tests).
+
+Every push runs the same offline suite in GitHub Actions (`.github/workflows/ci.yml`), together with `ruff check .` and `mypy`. Run them locally with:
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .
+mypy
+pytest -m "not integration"
+```
 
 Coverage maps to the required scenarios:
 
@@ -599,6 +628,10 @@ Coverage maps to the required scenarios:
 | Evaluation metrics | `test_evaluation.py` |
 | Interactive console is served | `test_api.py` |
 | Messy LLM JSON (`null` confidence) | `test_schemas.py` |
+| Prompt delimiters cannot be closed by customer text | `test_guards.py` |
+| Guardrail still flags an injected "approved" promise | `test_guards.py` |
+| Supervisor access code: 401 without it, 200 with it | `test_guards.py` |
+| SQLite schema version and indexes exist | `test_guards.py` |
 
 Tests use an isolated SQLite file, a temporary Chroma collection, and the offline `hash` embedder. LLM calls are replaced with scripted test doubles only inside tests; production code always calls Ollama.
 
@@ -697,7 +730,7 @@ Stage logs appear on the console and in `data/logs/novacart.log`:
 ## 19. Known limitations
 
 - The default deployment runs the API and A2A endpoint in one process. The network hop is real HTTP, and `a2a/server.py` can run separately, but the default is a single service for simple local setup.
-- Supervisor identity is recorded, not authenticated. A production system needs SSO/roles; local demo access is unauthenticated.
+- Supervisor identity is recorded, not authenticated. `SUPERVISOR_TOKEN` gates the supervisor actions behind a shared access code, but a production system needs real SSO and per-user roles.
 - SQLite and ChromaDB are local single-node stores.
 - The n8n approval step requires a human to copy the Wait node's resume URL (or send it to a supervisor out-of-band), and the workflow must be published in the n8n editor before its production webhook exists. No email/Slack credentials are bundled, and the in-UI publish/approval click was not automated.
 - `llama3.2` output can vary; the deterministic guardrail protects the critical promise/approval rules, but answer wording changes between runs.

@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import re
 
+from database.database import Database, get_db
 from logging_setup import stage_log
 from models.schemas import ApprovalItem, PendingApprovalsResponse, Ticket
-from database.database import Database, get_db
 
 _PENDING_REVIEW = re.compile(
     r"\b(?:will|shall|is being|has been sent|sent for|awaiting|pending)\b[^.!?]{0,60}"

@@ -7,6 +7,7 @@ import re
 from a2a.client import A2AClient
 from a2a.protocol import A2ATaskRequest, A2ATaskResponse
 from agents.classifier.prompt import CLASSIFIER_SYSTEM
+from agents.prompt_guard import UNTRUSTED_NOTE, untrusted_block
 from agents.routing import route_for
 from errors import ServiceError
 from llm.ollama_client import OllamaClient
@@ -33,6 +34,15 @@ def personal_data_request(query: str) -> bool:
     return _PII.search(query) is not None
 
 
+def build_user_message(ticket_id: str, query: str) -> str:
+    """Classifier user turn: the query is delimited as untrusted data."""
+    return (
+        f"Ticket ID: {ticket_id}\n"
+        f"{UNTRUSTED_NOTE}\n"
+        f"{untrusted_block('customer_query', query)}"
+    )
+
+
 class QueryClassifierAgent:
     def __init__(self, llm: OllamaClient | None = None) -> None:
         self.llm = llm or OllamaClient()
@@ -44,7 +54,7 @@ class QueryClassifierAgent:
         parsed = complete_structured(
             self.llm,
             CLASSIFIER_SYSTEM,
-            f"Ticket ID: {ticket_id}\nCustomer query:\n{cleaned}",
+            build_user_message(ticket_id, cleaned),
             LLMClassification,
         )
         if not isinstance(parsed, LLMClassification):

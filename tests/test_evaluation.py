@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+from errors import ServiceError
 from evaluation.run_eval import (
     evaluate_classifier_cases,
     evaluate_rag_cases,
     load_cases,
 )
-from errors import ServiceError
 from models.schemas import Classification, Evidence
 
 

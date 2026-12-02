@@ -19,9 +19,10 @@ import argparse
 import json
 import statistics
 import time
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import httpx
 
@@ -367,7 +368,7 @@ def main(argv: list[str] | None = None) -> int:
 
     settings = get_settings()
     report: dict[str, Any] = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "mode": args.mode,
         "settings": {
             "ollama_model": settings.ollama_model,

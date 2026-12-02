@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from a2a.protocol import A2ATaskRequest
+from agents.prompt_guard import UNTRUSTED_NOTE, untrusted_block
 from errors import ServiceError
 from llm.ollama_client import OllamaClient
 from llm.structured import complete_structured
@@ -60,7 +61,9 @@ def _prompt(message: A2ATaskRequest, evidence) -> str:
     payload = message.payload
     revision = str(payload.get("revision_notes") or "").strip()
     revision_block = (
-        f"\nSupervisor revision notes. Address every point, and stay inside policy:\n{revision}\n"
+        "\nSupervisor revision notes to address, staying inside policy:\n"
+        + untrusted_block("revision_notes", revision)
+        + "\n"
         if revision
         else ""
     )
@@ -69,7 +72,8 @@ def _prompt(message: A2ATaskRequest, evidence) -> str:
         f"Task: {message.task}\n"
         f"Category: {payload.get('category', '')}\n"
         f"Intent: {payload.get('intent', '')}\n"
-        f"Customer query:\n{payload.get('query', '')}\n"
+        f"{UNTRUSTED_NOTE}\n"
+        f"{untrusted_block('customer_query', payload.get('query', ''))}\n"
         f"{revision_block}\n"
         "Evidence passages. Use these NovaCart passages only. "
         "Do not add product facts, prices, timelines, or promises that are not in the passages.\n"

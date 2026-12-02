@@ -69,8 +69,8 @@
     background:
       radial-gradient(1100px 620px at 6% -12%, #eaf5d1 0%, rgba(234, 245, 209, 0) 62%),
       radial-gradient(880px 560px at 102% -6%, #faeed4 0%, rgba(250, 238, 212, 0) 58%),
-      radial-gradient(900px 720px at 46% 118%, #dcecbe 0%, rgba(220, 236, 190, 0) 62%),
-      linear-gradient(168deg, #f8fbf1 0%, #f2f7e7 42%, #ebf3dc 100%);
+      radial-gradient(900px 720px at 46% 118%, #d3e6b0 0%, rgba(211, 230, 176, 0) 62%),
+      linear-gradient(168deg, #f7fbee 0%, #eff5e2 42%, #e2edcf 100%);
     background-attachment: fixed;
   }
 
@@ -147,9 +147,9 @@
     align-items: center;
     justify-content: space-between;
     gap: 18px;
-    max-width: 1420px;
+    max-width: 1320px;
     margin: 0 auto;
-    padding: 13px 24px;
+    padding: 13px 32px;
   }
   .brand { display: flex; align-items: center; gap: 13px; min-width: 0; perspective: 460px; }
   .logo {
@@ -226,12 +226,12 @@
   /* ---------- layout ---------- */
   .layout {
     display: grid;
-    grid-template-columns: 352px minmax(0, 1fr);
-    gap: 22px;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 24px;
     width: 100%;
-    max-width: 1420px;
+    max-width: 1320px;
     margin: 0 auto;
-    padding: 26px 24px 72px;
+    padding: 30px 32px 72px;
     align-items: start;
   }
   .sidebar { display: flex; flex-direction: column; gap: 18px; position: sticky; top: 88px; }
@@ -245,7 +245,7 @@
     background:
       linear-gradient(158deg, rgba(255, 255, 255, .84) 0%, rgba(255, 255, 255, .6) 48%, rgba(245, 249, 234, .66) 100%);
     border: 1px solid rgba(255, 255, 255, .78);
-    box-shadow: var(--inset-hi), var(--shadow-1);
+    box-shadow: var(--inset-hi), 0 0 0 1px rgba(22, 44, 30, .045), var(--shadow-1);
     -webkit-backdrop-filter: blur(22px) saturate(150%);
     backdrop-filter: blur(22px) saturate(150%);
     transition: box-shadow .5s var(--ease), border-color .4s var(--ease), transform .5s var(--ease);
@@ -607,6 +607,8 @@
     to { opacity: 1; transform: none; }
   }
 
+  [data-gate] { scroll-margin-top: 96px; }
+
   .ticket-head {
     display: flex; align-items: flex-start; justify-content: space-between; gap: 20px;
     overflow: hidden;
@@ -910,7 +912,7 @@
 
   /* ---------- responsive ---------- */
   @media (max-width: 1040px) {
-    .layout { grid-template-columns: 1fr; padding: 18px 16px 56px; }
+    .layout { grid-template-columns: 1fr; padding: 20px 20px 56px; }
     .sidebar { position: static; }
   }
   @media (max-width: 720px) {
@@ -966,7 +968,7 @@
         <label>Customer name
           <input id="customer-name" maxlength="200" placeholder="Rahul Sharma" autocomplete="off" required />
         </label>
-        <label>Email <span class="muted" style="font-weight:500">(optional)</span>
+        <label><span>Email <span class="muted" style="font-weight:500">(optional)</span></span>
           <input id="customer-email" type="email" placeholder="rahul@example.com" autocomplete="off" />
         </label>
         <label>Customer query
@@ -981,6 +983,14 @@
         <button id="submit-btn" class="btn primary" type="submit">Process ticket</button>
       </form>
       <p class="hint">Runs intake, classification, the real HTTP A2A call, and policy review. Then the console pauses for your supervisor decision — nothing is sent to the customer before that.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Pending approvals</h2>
+        <span id="pending-count" class="mini info">0</span>
+      </div>
+      <div id="pending" class="recent"><p class="muted small">Nothing waiting.</p></div>
     </section>
 
     <section class="card">
@@ -1023,9 +1033,15 @@
 (() => {
   "use strict";
 
-  const state = { ticket: null, busy: false, activeId: null };
+  const state = { ticket: null, busy: false, activeId: null, auth: "open" };
   const el = (id) => document.getElementById(id);
   const SUPERVISOR_KEY = "novacart.supervisor";
+  const TOKEN_KEY = "novacart.supervisorToken";
+
+  function authHeaders() {
+    const token = localStorage.getItem(TOKEN_KEY) || "";
+    return token ? { "X-Supervisor-Token": token } : {};
+  }
 
   const STATUS_TONE = {
     RECEIVED: "info", CLASSIFIED: "info", ASSIGNED: "info",
@@ -1054,10 +1070,12 @@
     return typeof value === "number" ? Math.round(value * 100) + "%" : "—";
   }
 
-  async function api(method, path, body) {
+  async function api(method, path, body, extraHeaders) {
+    const headers = Object.assign({}, extraHeaders || {});
+    if (body) headers["Content-Type"] = "application/json";
     const res = await fetch(path, {
       method,
-      headers: body ? { "Content-Type": "application/json" } : {},
+      headers,
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",
     });
@@ -1137,6 +1155,11 @@
         ? "Ready · " + health.ollama_model + " · " + health.knowledge_chunks + " chunks"
         : "Degraded · " + health.ollama + " · " + health.chroma;
       pill.title = health.detail || "";
+      const mode = health.supervisor_auth || "open";
+      if (mode !== state.auth) {
+        state.auth = mode;
+        if (state.ticket) renderTicket();
+      }
     } catch (err) {
       pill.className = "pill bad";
       pill.textContent = "API unreachable";
@@ -1176,6 +1199,36 @@
     }
   }
 
+    async function loadPending() {
+    const box = el("pending");
+    const count = el("pending-count");
+    try {
+      const data = await api("GET", "/approvals/pending", null, authHeaders());
+      count.textContent = String(data.count);
+      count.className = "mini " + (data.count ? "warn" : "info");
+      if (!data.approvals.length) {
+        box.innerHTML = '<p class="muted small">Nothing waiting.</p>';
+        return;
+      }
+      box.innerHTML = data.approvals.map((item) => (
+        '<button type="button" class="recent-item" data-ticket="' + esc(item.ticket_id) + '">' +
+          '<span class="ri-top"><strong>' + esc(item.ticket_id) + '</strong>' +
+          '<span class="mini ' + (item.exception_requested ? "warn" : "info") + '">' +
+            esc(item.approval_type) + "</span></span>" +
+          '<span class="ri-query">' + esc(item.customer_name) + " · " + esc(item.category || "—") + "</span>" +
+          '<span class="ri-sub">' + (item.violation_count || 0) + " violation(s) · updated " + esc(fmtTime(item.updated_at)) + "</span>" +
+        "</button>"
+      )).join("");
+      box.querySelectorAll("[data-ticket]").forEach((btn) => {
+        btn.addEventListener("click", () => openTicket(btn.dataset.ticket));
+      });
+    } catch (err) {
+      count.textContent = "—";
+      count.className = "mini";
+      box.innerHTML = '<p class="muted small">Could not load approvals: ' + esc(err.message) + "</p>";
+    }
+  }
+
   async function openTicket(ticketId) {
     if (state.busy) return;
     clearError();
@@ -1184,6 +1237,7 @@
       state.ticket = await api("GET", "/tickets/" + encodeURIComponent(ticketId));
       state.activeId = ticketId;
       renderTicket();
+      history.replaceState(null, "", "#" + encodeURIComponent(ticketId));
       setStatus("");
     } catch (err) {
       setStatus("");
@@ -1229,7 +1283,7 @@
       el("ticket-form").reset();
       setStatus("");
       showNotice("Policy review finished. The draft is waiting for your supervisor decision.");
-      await Promise.all([loadRecent(), loadHealth()]);
+      await Promise.all([loadRecent(), loadHealth(), loadPending()]);
     } catch (err) {
       setStatus("");
       if (state.activeId) {
@@ -1265,7 +1319,7 @@
       showError(err.message, err.payload);
     } finally {
       setBusy(false);
-      await loadRecent();
+      await Promise.all([loadRecent(), loadPending()]);
     }
   }
 
@@ -1276,6 +1330,16 @@
     const notesInput = el("sup-notes");
     const name = nameInput ? nameInput.value.trim() : "";
     const notes = notesInput ? notesInput.value.trim() : "";
+    const tokenInput = el("sup-token");
+    if (state.auth === "token") {
+      const token = tokenInput ? tokenInput.value.trim() : "";
+      if (!token) {
+        showError("Enter the supervisor access code for this server.");
+        if (tokenInput) tokenInput.focus();
+        return;
+      }
+      localStorage.setItem(TOKEN_KEY, token);
+    }
     if (name.length < 2) {
       showError("Supervisor name is required (at least 2 characters).");
       if (nameInput) nameInput.focus();
@@ -1299,13 +1363,13 @@
         decision,
         supervisor_name: name,
         notes: notes || null,
-      });
+      }, authHeaders());
       localStorage.setItem(SUPERVISOR_KEY, name);
       state.ticket = await api("GET", "/tickets/" + ticketId);
       renderTicket();
       setStatus("");
       showNotice(result.message);
-      await loadRecent();
+      await Promise.all([loadRecent(), loadPending()]);
     } catch (err) {
       setStatus("");
       showError(err.message, err.payload);
@@ -1321,14 +1385,14 @@
     setBusy(true);
     try {
       setStatus("Delivering the approved response to the customer…");
-      await api("POST", "/tickets/" + ticketId + "/respond");
+      await api("POST", "/tickets/" + ticketId + "/respond", null, authHeaders());
       setStatus("Closing the ticket…");
-      await api("POST", "/tickets/" + ticketId + "/resolve");
+      await api("POST", "/tickets/" + ticketId + "/resolve", null, authHeaders());
       state.ticket = await api("GET", "/tickets/" + ticketId);
       renderTicket();
       setStatus("");
       showNotice("Response delivered and ticket resolved.");
-      await loadRecent();
+      await Promise.all([loadRecent(), loadPending()]);
     } catch (err) {
       setStatus("");
       showError(err.message, err.payload);
@@ -1417,7 +1481,8 @@
         '<section class="card">' + specialistCard(ticket) + "</section>" +
         (resume ? '<section class="card wide">' + resume + "</section>" : "") +
         '<section class="card wide">' + policyCard(ticket) + "</section>" +
-        '<section class="card wide">' + supervisorCard(ticket) + "</section>" +
+        '<section class="card wide"' + (ticket.approval_state === "PENDING" ? ' data-gate="1"' : "") + ">" +
+          supervisorCard(ticket) + "</section>" +
         finalCard(ticket) +
         '<section class="card wide">' + timelineCard(ticket) + "</section>" +
       "</div>"
@@ -1512,6 +1577,10 @@
     const pending = ticket.approval_state === "PENDING" && ticket.status === "SUPERVISOR_REVIEW";
     if (pending) {
       const saved = localStorage.getItem(SUPERVISOR_KEY) || "";
+      const savedToken = localStorage.getItem(TOKEN_KEY) || "";
+      const tokenField = state.auth === "token"
+        ? '<label class="full">Supervisor access code<input id="sup-token" type="password" autocomplete="off" placeholder="Required by this server" value="' + esc(savedToken) + '" /></label>'
+        : "";
       return (
         "<h2>Supervisor gate</h2>" +
         '<div class="gate-note"><strong>Human decision required.</strong>' +
@@ -1519,6 +1588,7 @@
         '<div class="supervisor-form">' +
           "<label>Supervisor name<input id=\"sup-name\" maxlength=\"200\" placeholder=\"Asha Rao\" value=\"" + esc(saved) + "\" /></label>" +
           "<label>Notes (required for REVISE)<input id=\"sup-notes\" maxlength=\"2000\" placeholder=\"Reason or condition…\" /></label>" +
+          tokenField +
           '<div class="decision-row">' +
             '<button type="button" class="btn ok" data-decision="APPROVE">Approve</button>' +
             '<button type="button" class="btn ghost" data-decision="REVISE">Request revision</button>' +
@@ -1606,12 +1676,28 @@
     if (runBtn) runBtn.addEventListener("click", () => runStep(runBtn.dataset.run, ticket.ticket_id));
   }
 
+  /* ------------------------------------------------------------ deep links */
+
+  async function openFromHash() {
+    const raw = decodeURIComponent(location.hash.replace(/^#/, ""));
+    if (!raw) return;
+    const [rawId, section] = raw.split("/");
+    const ticketId = rawId.trim().toUpperCase();
+    if (!/^TKT-[A-Z0-9-]+$/.test(ticketId)) return;
+    await openTicket(ticketId);
+    if (section === "gate") {
+      const gate = document.querySelector("[data-gate]");
+      if (gate) gate.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }
+
   /* ------------------------------------------------------------ wiring */
 
   el("ticket-form").addEventListener("submit", processTicket);
   el("refresh-btn").addEventListener("click", () => {
     loadRecent();
     loadHealth();
+    loadPending();
   });
   document.querySelectorAll(".chip").forEach((chip) => {
     chip.addEventListener("click", () => {
@@ -1649,7 +1735,12 @@
 
   loadHealth();
   loadRecent();
-  setInterval(loadHealth, 20000);
+  loadPending();
+  openFromHash();
+  setInterval(() => {
+    loadHealth();
+    loadPending();
+  }, 20000);
 })();
 </script>
 </body>
